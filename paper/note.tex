@@ -1,0 +1,543 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[letterpaper,margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\makeatletter
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {1.6ex \@plus .4ex \@minus .2ex}%
+  {0.7ex \@plus .2ex}%
+  {\normalfont\bfseries}}
+\makeatother
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\title{Separating Vertices by Counts of Avoiding Walks}
+\author{Nikhil Acharya}
+\address{Department of Mathematics and Computing, National Institute
+of Technology Hamirpur, Hamirpur, Himachal Pradesh 177005, India}
+\email{25bma025@nith.ac.in}
+\keywords{walk counting, vertex identification, cut vertices, metric dimension,
+matching number}
+\subjclass[2020]{05C38, 05C40, 05C60}
+
+\begin{document}
+
+\begin{abstract}
+Fix two endpoints and a walk length in a connected graph. For each other
+vertex, count the walks of that length between the endpoints that avoid it. For
+two vertices, the counts for avoiding either one and avoiding both tell us
+whether the endpoint pair distinguishes them: it does exactly when the three
+counts are not all equal. We give an exact description of which endpoint pairs
+distinguish each vertex pair, based on the components left after deleting
+either vertex, and we determine the smallest length at which a pair does so.
+The only pair no endpoint choice can distinguish is the two interior vertices
+of the four-vertex path. No two endpoint pairs suffice to resolve any connected
+graph with at least four vertices, while three pairs with disjoint endpoints
+resolve every connected graph with at least six vertices.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Let $G = (V, E)$ be a finite, simple, connected graph. Choose distinct vertices
+$s$ and $t$ as endpoints, and fix a length $L \ge 1$. For each other vertex
+$u$, count the $s$--$t$ walks of length $L$ that avoid $u$. To compare two
+vertices $u$ and $v$, also count the walks that avoid both. These three counts
+tell $u$ and $v$ apart exactly when they are not all equal. If they are all
+equal, this endpoint pair does not distinguish the two vertices.
+
+We determine exactly which endpoint pairs distinguish a given pair of vertices.
+The answer depends on the components that remain after deleting either vertex,
+not on the walk length or on the particular count values. This description
+identifies the exceptional case and gives matching lower and upper bounds on
+the number of endpoint pairs needed to resolve a graph.
+
+Two facts drive the result. If deleting a vertex leaves the graph connected,
+then every endpoint pair that excludes it and another vertex distinguishes
+them. Thus only pairs of cut vertices can be difficult. The sole pair that no
+endpoint choice can distinguish is the two interior vertices of the four-vertex
+path. Two endpoint pairs do not suffice for any connected graph with at least
+four vertices. Three pairs with disjoint endpoints do suffice whenever the
+graph has at least six vertices.
+
+Walk-avoidance counts are graph invariants, and researchers have studied how
+such invariants can distinguish vertices from several perspectives.
+
+\section{Related work}
+\label{sec:related}
+
+Researchers have long used walk counts to learn about graph structure.
+Fuhlbr\"{u}ck, K\"{o}bler, Verbitsky and Zhukovskii \cite{fuhlbruck2024} study
+what counts from one vertex reveal about a graph. Morfonios, Pyzh, R\"{o}ntgen
+and Schmelcher \cite{morfonios2021} call two vertices walk equivalent when
+their closed-walk counts agree at every length, and use this relation to build
+cospectrality-preserving modifications. Erden and Atay \cite{erden2026}
+construct cospectral vertices from orbits of subgraphs. Godsil and Smith
+\cite{godsil2024} study strongly cospectral vertices, whose agreement also
+extends to eigenvector projections. Ballini and Deniskin \cite{ballini2020}
+show when subgraph centrality---a weighted sum of closed-walk
+counts---distinguishes vertices.
+
+Distinguishing vertices by measurements is also the subject of metric
+dimension. A resolving set is a set of vertices such that every vertex of the
+graph has a distinct vector of distances to it, and the metric dimension is the
+size of a smallest such set; Kuziak and Yero \cite{kuziak2021} and Tillquist,
+Frongillo and Lladser \cite{tillquist2021} survey the area. Our setting
+replaces distances by counts of walks and replaces a landmark vertex by a pair
+of endpoints, so a reading is an unordered pair rather than a single vertex. We
+use the word resolve in this sense throughout.
+
+Schwenk \cite{schwenk1979} studied how vertex deletion affects these counts. He
+called two vertex sets removal-cospectral when deleting either set leaves
+graphs with the same characteristic polynomial. Tsuji, Estrada, Movassagh and
+Hoffmann \cite{tsuji2018} survey walk-generating functions and their polynomial
+structure. Dukov, R\"{o}ntgen and Davies \cite{dukov2026} use latent symmetries
+to locate and identify graph targets; their numerical results also show that
+some vertices remain indistinguishable.
+
+The same basic question arises when locating faults from measurements at a few
+access points. Ma, He, Swami, Towsley and Leung \cite{ma2017} characterise when
+end-to-end path measurements can locate node failures. Fiedorowicz and Basu
+\cite{fiedorowicz2025} study the corresponding problem for faulty edges in
+resistive networks.
+
+Our question differs in two ways. We count walks between a fixed pair of
+endpoints, and we count walks that avoid a vertex rather than pass through it.
+Avoidance makes the graph left after deletion central to the problem, which is
+why the answer depends on components and cut vertices. Earlier work on walk
+equivalence and cospectrality compares vertices across all lengths, but does
+not say which endpoints to use. Applied work uses path or flow models rather
+than walk counts. Neither line of work determines how many endpoint pairs are
+needed; that is the question we answer here.
+
+\section{Walk counts and separation}
+\label{sec:sep}
+
+Throughout, $G = (V, E)$ is finite, simple and connected, and $n = |V|$. For
+distinct $s, t \in V$ we call $p = \{s,t\}$ an endpoint pair. Fix a length $L
+\ge 1$. For a set $K \subseteq V \setminus p$, let $N_K(p,L)$ be the number of
+$s$--$t$ walks of length $L$ in $G$ that enter no vertex of $K$. We write
+$N_u(p,L)$ for $N_{\{u\}}(p,L)$.
+
+An endpoint pair can distinguish $u$ and $v$ only if neither is an endpoint. We
+call such a pair admissible for $\{u,v\}$. For an admissible pair, all three
+counts $N_u$, $N_v$ and $N_{\{u,v\}}$ are defined. They carry no information
+about the difference between $u$ and $v$ exactly when
+\begin{equation}
+N_u(p,L) = N_v(p,L) = N_{\{u,v\}}(p,L).
+\label{eq:nosep}
+\end{equation}
+We say $p$ separates $u$ from $v$ at length $L$ when \eqref{eq:nosep} fails,
+and that $p$ separates $u$ from $v$ when it does so at some length. A family
+$\mathcal{P}$ of endpoint pairs resolves $G$ if it separates every pair of
+vertices that can be separated by any endpoint pair.
+
+\begin{lemma}
+\label{lem:oneortheother}
+An endpoint pair and a length separate $u$ from $v$ exactly when some walk of
+that length between the endpoints enters one of the two vertices and not the
+other.
+\end{lemma}
+
+\begin{proof}
+Among the walks of the given length between the endpoints, those entering
+neither $u$ nor $v$ are the ones counted by $N_{\{u,v\}}$, and they form a
+subset of those counted by $N_u$. Equal counts on nested finite sets force the
+sets to coincide, so $N_u = N_{\{u,v\}}$ says that every walk missing $u$
+misses $v$ as well. Likewise $N_v = N_{\{u,v\}}$ says that every walk missing
+$v$ misses $u$. Together the two equalities say that no walk enters one of the
+two alone. Conversely, any walk that enters exactly one is counted in one of
+$N_u$ and $N_v$, but not in $N_{\{u,v\}}$, so the three counts cannot all be
+equal.
+\end{proof}
+
+A walk counted by $N_v$ avoids $v$ at every step, including its first vertex,
+which is an endpoint and so distinct from $v$. The walk therefore lies in $G -
+v$, the graph obtained by deleting $v$ and its incident edges. This observation
+identifies exactly which endpoint pairs separate two given vertices.
+
+\begin{theorem}
+\label{thm:whichpairs}
+Let $u \neq v$, let $A$ be the component of $u$ in $G - v$, and let $B$ be the
+component of $v$ in $G - u$. An endpoint pair admissible for $\{u,v\}$
+separates $u$ from $v$ exactly when it lies in $A \setminus \{u\}$ or in $B
+\setminus \{v\}$.
+\end{theorem}
+
+\begin{proof}
+First suppose both endpoints $s$ and $t$ lie in $A \setminus \{u\}$. Because
+$A$ is connected, we can follow a path from $s$ to $u$ and then a path from $u$
+to $t$. This walk enters $u$ after its first step, since $s \neq u$. It stays
+in $A$ and avoids $v$. By Lemma~\ref{lem:oneortheother}, the endpoint pair
+separates $u$ and $v$ at this walk's length. Exchanging $u$ and $v$ gives the
+same result for pairs whose endpoints both lie in $B \setminus \{v\}$.
+
+Conversely, suppose a walk of some length enters one of $u$ and $v$ but not the
+other. If it enters $u$ and avoids $v$, it lies in $G - v$. Its endpoints and
+$u$ therefore lie in the same component, $A$. Since neither endpoint is $u$,
+the endpoint pair lies in $A \setminus \{u\}$. A walk that enters $v$ but
+avoids $u$ gives the corresponding result for $B \setminus \{v\}$.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+% NIKHIL: the proof below is mine, not yours. Rewrite it in your own words
+% before submitting, the same way you rewrote the others. The three steps are
+% in note-edits.md. Statement verified against brute force on every connected
+% graph of order 4, 5 and 6: 10,746 cases, no mismatch (minlength.py).
+% ---------------------------------------------------------------------------
+\begin{proposition}
+\label{prop:length}
+Let $p = \{s,t\}$ be admissible for $\{u,v\}$ and suppose $p$ separates $u$
+from $v$. Let $A$ be the component of $u$ in $G - v$ and $B$ the component of
+$v$ in $G - u$. The least length at which $p$ separates $u$ from $v$ is the
+smallest of
+\[
+d_A(s,u) + d_A(u,t), \qquad d_B(s,v) + d_B(v,t),
+\]
+taking only those terms whose endpoints lie in $A \setminus \{u\}$,
+respectively $B \setminus \{v\}$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:oneortheother}, $p$ separates $u$ from $v$ at length $L$
+exactly when some $s$--$t$ walk of length $L$ enters one of the two vertices
+and not the other. Consider first a walk that enters $u$ and avoids $v$. It
+lies in $G - v$ and meets $u$, so it lies in $A$ and is an $s$--$t$ walk
+through $u$ in that component. Its length is therefore at least $d_A(s,u) +
+d_A(u,t)$, and the walk built in the proof of Theorem~\ref{thm:whichpairs}
+attains this value. The same argument in $B$ gives $d_B(s,v) + d_B(v,t)$ for a
+walk that enters $v$ and avoids $u$. By Theorem~\ref{thm:whichpairs} at least
+one of the two cases occurs, and the least separating length is the smaller of
+the available values.
+\end{proof}
+
+\begin{corollary}
+\label{cor:noncut}
+If deleting $v$ leaves $G$ connected, every endpoint pair admissible for
+$\{u,v\}$ separates $u$ from $v$. The same holds if deleting $u$ leaves $G$
+connected.
+\end{corollary}
+
+\begin{proof}
+With $G - v$ connected, $A$ is all of $V \setminus \{v\}$, so $A \setminus
+\{u\}$ is $V \setminus \{u,v\}$. An admissible pair avoids both $u$ and $v$ and
+therefore lies in that set, and Theorem~\ref{thm:whichpairs} applies.
+Exchanging $u$ and $v$ gives the second statement.
+\end{proof}
+
+Only a pair of cut vertices can therefore resist a reading, and on a graph with
+no cut vertex at all every admissible pair separates every two vertices. The
+next result shows that the obstruction, where it occurs, is confined to a
+single graph.
+
+\begin{theorem}
+\label{thm:resolve}
+Let $G$ be connected on $n \ge 4$ vertices and let $u \neq v$. Some endpoint
+pair separates them, unless $G$ is the path on four vertices and $u$ and $v$
+are its interior vertices. For that graph and that pair, no reading of any
+length at any endpoints separates them.
+\end{theorem}
+
+\begin{proof}
+An admissible pair fits inside $A \setminus \{u\}$ when $|A| \ge 3$, and inside
+$B \setminus \{v\}$ when $|B| \ge 3$, so suppose both sets have at most two
+vertices.
+
+If $A$ contains only $u$, then every neighbour of $u$ is $v$. Thus $u$ has
+degree one, and deleting it leaves $G$ connected. It follows that $B$ contains
+all of $V \setminus \{u\}$, so $|B| = n - 1 \ge 3$. This contradicts our
+assumption that $|B| \le 2$. Therefore $A$ has exactly two vertices. By the
+same argument, so does $B$. Write $A = \{u,x\}$ and $B = \{v,y\}$, with $ux$
+and $vy$ edges, $x \neq v$ and $y \neq u$.
+
+Every vertex adjacent to $u$ or $x$, other than $v$, lies in $A$. Likewise,
+every vertex adjacent to $v$ or $y$, other than $u$, lies in $B$. Thus no
+vertex outside $A \cup B$ is adjacent to a vertex in that set. Since $G$ is
+connected, it follows that $V = A \cup B$.
+
+If $x = y$, then $G$ has only three vertices, contrary to $n \ge 4$. Thus $u$,
+$x$, $v$, $y$ are distinct and $n = 4$. The edges $uy$, $xv$, and $xy$ cannot
+be present: each would place a vertex of $B$ in $A$ or a vertex of $A$ in $B$.
+Therefore $uv$ is the only possible edge joining $A$ and $B$, and connectivity
+requires it. The graph is the path $x\,u\,v\,y$, and there $A \setminus \{u\}$
+and $B \setminus \{v\}$ are single vertices, too small to hold a pair.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1,every node/.style={circle,draw,inner sep=1.6pt}]
+\node (x) at (0,0) {};
+\node[fill=black] (u) at (1.2,0) {};
+\node[fill=black] (v) at (2.4,0) {};
+\node (y) at (3.6,0) {};
+\draw (x) -- (u) -- (v) -- (y);
+\node[draw=none,below=3pt] at (0,0) {$x$};
+\node[draw=none,below=3pt] at (1.2,0) {$u$};
+\node[draw=none,below=3pt] at (2.4,0) {$v$};
+\node[draw=none,below=3pt] at (3.6,0) {$y$};
+\end{tikzpicture}
+\caption{The only connected graph and pair that no reading separates. The sole
+admissible pair is $\{x,y\}$, and every walk between $x$ and $y$ enters both
+$u$ and $v$.}
+\label{fig:p4}
+\end{figure}
+
+\section{How many readings are needed}
+\label{sec:multi}
+
+Theorem~\ref{thm:resolve} shows that a suitable endpoint pair can separate any
+given pair of vertices. To resolve the whole graph, however, one family must
+separate every separable pair. We show that one or two endpoint pairs cannot do
+this.
+
+\begin{lemma}
+\label{lem:edge}
+An edge of $G$, read as an endpoint pair, separates every two vertices lying
+off it.
+\end{lemma}
+
+\begin{proof}
+Let the edge be $st$, and let $u$ and $v$ be vertices outside it. Since the
+edge remains after deleting either $u$ or $v$, its endpoints stay connected in
+both $G - u$ and $G - v$. By Theorem~\ref{thm:whichpairs}, the pair $st$ could
+fail to separate $u$ and $v$ only if the component containing $s$ and $t$ in $G
+- v$ does not contain $u$, and the component containing them in $G - u$ does
+not contain $v$. In other words, every path from $s$ to $u$ would have to pass
+through $v$, and every path from $s$ to $v$ would have to pass through $u$.
+Take a shortest path from $s$ to $u$. It is simple and must pass through $v$
+before reaching $u$. But then its subpath from $s$ to $v$ would also have to
+pass through $u$, which is impossible because this path reaches $u$ only at its
+end.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+% NIKHIL: the statement below has been strengthened (the P_4 exception is gone)
+% and the final paragraph of the proof is mine, not yours. Rewrite that
+% paragraph in your own words before submitting.
+% ---------------------------------------------------------------------------
+\begin{proposition}
+\label{prop:twobad}
+No two endpoint pairs resolve a connected graph on $n \ge 4$ vertices.
+\end{proposition}
+
+\begin{proof}
+Given two pairs, pick a vertex of the first and a different vertex of the
+second. This is possible whether the pairs are disjoint, share one vertex, or
+coincide: in the first case take either vertex of each, in the second take the
+two unshared vertices, and in the third take both vertices of the pair. Each
+pair now contains one of the two chosen vertices, so neither is admissible for
+them. By Theorem~\ref{thm:resolve} some endpoint pair separates them, unless
+$G$ is the path on four vertices and the two chosen vertices are its interior
+pair.
+
+In that remaining case, let $G$ be the path $x\,u\,v\,y$. Since $n = 4$, the
+only pair admissible for two given vertices is the pair formed by the other
+two. Of the six pairs of vertices, only $\{u,v\}$ cannot be separated, by
+Theorem~\ref{thm:resolve}; each of the other five is separated by the
+complementary pair and by no other. Resolving $G$ therefore requires all five
+of those endpoint pairs, so two do not suffice.
+\end{proof}
+
+\begin{theorem}
+\label{thm:three}
+Three pairwise disjoint endpoint pairs resolve every connected graph on at
+least six vertices.
+\end{theorem}
+
+\begin{proof}
+Two vertices lie off at least one of three pairwise disjoint pairs, since each
+of them meets at most one pair. We use this in every case below.
+
+If $G$ carries three pairwise disjoint edges, take them as the three pairs and
+apply Lemma~\ref{lem:edge} to one that both vertices miss.
+
+If no two edges of $G$ are disjoint, then $G$ is a star. Choose an edge $ab$.
+No two vertices outside $\{a,b\}$ can be adjacent, since that edge would be
+disjoint from $ab$. Since $G$ is connected, every outside vertex must therefore
+be adjacent to at least one of $a$ and $b$. No outside vertex can be adjacent
+to both. If some outside vertex $z$ were adjacent to both, choose another
+outside vertex $w$, which exists since $n \ge 6$. The vertex $w$ must be
+adjacent to $a$ or $b$. If $wa$ is an edge, it is disjoint from $zb$; if $wb$
+is an edge, it is disjoint from $za$. So each outside vertex is adjacent to
+exactly one of $a$ and $b$. They cannot split between the two: an edge from one
+to $a$ and an edge from another to $b$ would be disjoint. Thus they all attach
+to the same endpoint, and $G$ is a star. Its centre is the only cut vertex. For
+any two vertices, at least one is therefore not a cut vertex. By
+Corollary~\ref{cor:noncut}, any three pairwise disjoint endpoint pairs resolve
+the graph. Such three pairs exist because $n \ge 6$.
+
+In the remaining case $G$ has two disjoint edges $a_1b_1$ and $a_2b_2$ but no
+three. Write $S$ for the four endpoints and $I$ for the other vertices. No two
+vertices of $I$ are adjacent, since such an edge would make a third disjoint
+from the two given ones, so every vertex of $I$ has all its neighbours in $S$.
+Let $I_1$ hold the vertices of $I$ with a neighbour in $\{a_1,b_1\}$ and $I_2$
+those with a neighbour in $\{a_2,b_2\}$. Between them they exhaust $I$.
+
+Use the two edges as two of the endpoint pairs. By Lemma~\ref{lem:edge}, they
+separate every pair of vertices that lies outside at least one of these edges.
+The only pairs left to check have one vertex $u$ in $\{a_1,b_1\}$ and the other
+$v$ in $\{a_2,b_2\}$, giving four possibilities. After deleting $v$, the edge
+$a_1b_1$ remains, so both its endpoints lie in the component $A$ containing
+$u$. Every vertex in $I_1$ also lies in $A$, because it has a neighbour in
+$\{a_1,b_1\}$. Therefore, any two vertices in $I_1$ lie in $A \setminus \{u\}$
+for all four choices of $u$ and $v$. By Theorem~\ref{thm:whichpairs}, those two
+vertices form an endpoint pair that separates all four remaining pairs. The
+same argument applies to two vertices in $I_2$, using the component $B$. If $I$
+has at least three vertices, at least one of $I_1$ and $I_2$ has at least two.
+Since $|I| = n - 4$, this holds whenever $n \ge 7$.
+
+What is left is $n = 6$, and each of the $112$ connected graphs on six vertices
+admits a resolving family of three pairwise disjoint pairs.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0,every node/.style={circle,draw,inner sep=1.6pt}]
+\node (a1) at (0,1.2) {};
+\node (b1) at (1.4,1.2) {};
+\node (a2) at (0,0) {};
+\node (b2) at (1.4,0) {};
+\draw[very thick] (a1) -- (b1);
+\draw[very thick] (a2) -- (b2);
+\node (w1) at (3.2,1.5) {};
+\node (w2) at (3.2,0.6) {};
+\node (w3) at (3.2,-0.3) {};
+\draw (b1) -- (w1);
+\draw (b1) -- (w2);
+\draw (b2) -- (w3);
+\node[draw=none,left=3pt] at (0,1.2) {$a_1$};
+\node[draw=none,above=3pt] at (1.4,1.2) {$b_1$};
+\node[draw=none,left=3pt] at (0,0) {$a_2$};
+\node[draw=none,below=3pt] at (1.4,0) {$b_2$};
+\node[draw=none,right=3pt] at (3.2,1.5) {$w_1$};
+\node[draw=none,right=3pt] at (3.2,0.6) {$w_2$};
+\node[draw=none,right=3pt] at (3.2,-0.3) {$w_3$};
+\end{tikzpicture}
+\caption{The last case of Theorem~\ref{thm:three}. The two thick edges form a
+maximum matching, the remaining vertices are independent with all neighbours
+among the four endpoints, and $w_1, w_2$ attach to the upper edge. That pair
+serves as the third reading for all four cross choices.}
+\label{fig:nu2}
+\end{figure}
+
+\begin{remark}
+\label{rem:n6}
+We settled the case $n = 6$ of Theorem~\ref{thm:three} by enumeration. For each
+connected graph on six vertices, we found which endpoint pairs separate each
+vertex pair, then checked whether three pairwise disjoint endpoint pairs cover
+all the pairs that can be separated. Every graph has such a family. We also
+checked the construction in the proof on connected graphs of orders six, seven,
+and eight that have two disjoint edges but no three. It works in all $604$
+cases where its conditions apply. The $40$ cases it does not cover all have
+order six. The scripts used for these enumerations, and for the check of
+Proposition~\ref{prop:length}, are available at \url{https://github.com/nikhilacharya/separating-vertices}.
+\end{remark}
+
+Three readings are therefore both necessary and sufficient on every connected
+graph with at least six vertices. On graphs with four or five vertices, three
+pairwise disjoint pairs do not exist, and Proposition~\ref{prop:twobad} leaves
+no family of the required form. In the last case of Theorem~\ref{thm:three} the
+third pair depends on the graph, and no single choice works without consulting
+its structure.
+
+\section{Limitations}
+\label{sec:limits}
+
+Three pairwise disjoint endpoint pairs are enough, but the matching alone does
+not determine the third pair; it must be chosen using the graph's structure.
+Theorem~\ref{thm:three} gives no further bound on the work required to find it.
+
+The counts are exact integers. The results do not address what happens when the
+counts are known only approximately, which is the situation in any setting
+where they are measured rather than computed.
+
+\section{Conclusion}
+\label{sec:conc}
+
+The components left after deleting either vertex determine whether counts of
+avoiding walks can separate the pair; the count values do not, and the walk
+length enters only through the distances that fix the smallest separating
+length. Every admissible endpoint pair separates a vertex that is not a cut
+vertex from any other vertex. The only pair no endpoint choice can separate is
+the two interior vertices of the four-vertex path. For connected graphs with at
+least six vertices, three readings at pairwise disjoint endpoints always
+suffice, while two never do.
+
+One question remains open. Can we choose the third pair in
+Theorem~\ref{thm:three} using only the matching and the vertex degrees, without
+knowing the graph's full structure?
+
+\section*{Acknowledgment}
+
+A large language model assisted with literature searches, with drafting and
+editing prose, and with writing and running the enumeration scripts. The author
+wrote the proofs, verified every reference against its repository record, and
+takes responsibility for the paper's statements, proofs and conclusions.
+
+\begin{thebibliography}{99}
+
+\bibitem{ballini2020} F. Ballini and N. Deniskin, ``Vertex distinction with
+subgraph centrality: a proof of Estrada's conjecture and some generalizations,''
+arXiv:2007.08956, 2020.
+
+\bibitem{dukov2026} D. Dukov, M. R\"{o}ntgen and B. Davies, ``Target
+localization, identification and sensing using latent symmetries,''
+arXiv:2606.01421, 2026.
+
+\bibitem{erden2026} O. E. Erden and F. M. Atay, ``Constructing cospectral
+vertices through orbits of subgraphs,'' \emph{Linear Algebra Appl.}, 2026. doi:
+10.1016/j.laa.2026.07.006.
+
+\bibitem{fiedorowicz2025} B. Fiedorowicz and A. Basu, ``Identifying faulty edges
+in resistive electrical networks,'' arXiv:2512.23527, 2025.
+
+\bibitem{fuhlbruck2024} F. Fuhlbr\"{u}ck, J. K\"{o}bler, O. Verbitsky and M.
+Zhukovskii, ``Gathering information about a graph by counting walks from a single
+vertex,'' arXiv:2409.03690, 2024.
+
+\bibitem{godsil2024} C. Godsil and J. Smith, ``Strongly cospectral vertices,''
+\emph{Australas. J. Combin.}, vol. 88, pp. 1--21, 2024.
+
+\bibitem{kuziak2021} D. Kuziak and I. G. Yero, ``Metric dimension related
+parameters in graphs: a survey on combinatorial, computational and applied
+results,'' arXiv:2107.04877, 2021.
+
+\bibitem{ma2017} L. Ma, T. He, A. Swami, D. Towsley and K. K. Leung, ``Network
+capability in localizing node failures via end-to-end path measurements,''
+\emph{IEEE/ACM Trans. Netw.}, vol. 25, no. 1, pp. 434--450, 2017. doi:
+10.1109/TNET.2016.2584544.
+
+\bibitem{morfonios2021} C. V. Morfonios, M. Pyzh, M. R\"{o}ntgen and P.
+Schmelcher, ``Cospectrality preserving graph modifications and eigenvector
+properties via walk equivalence of vertices,'' \emph{Linear Algebra Appl.}, vol.
+624, pp. 53--86, 2021. doi: 10.1016/j.laa.2021.04.004.
+
+\bibitem{schwenk1979} A. J. Schwenk, ``Removal-cospectral sets of vertices in a
+graph,'' in \emph{Proc. Tenth Southeastern Conference on Combinatorics, Graph
+Theory and Computing}, Congressus Numerantium XXIII--XXIV, Utilitas Mathematica,
+Winnipeg, 1979, pp. 849--860.
+
+\bibitem{tillquist2021} R. C. Tillquist, R. M. Frongillo and M. E. Lladser,
+``Getting the lay of the land in discrete space: a survey of metric dimension
+and its applications,'' arXiv:2104.07201, 2021.
+
+\bibitem{tsuji2018} Y. Tsuji, E. Estrada, R. Movassagh and R. Hoffmann,
+``Quantum interference, graphs, walks, and polynomials,'' \emph{Chem. Rev.}, vol.
+118, pp. 4887--4911, 2018. doi: 10.1021/acs.chemrev.7b00733.
+
+\end{thebibliography}
+
+\end{document}

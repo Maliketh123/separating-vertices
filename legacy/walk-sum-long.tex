@@ -1,0 +1,1435 @@
+\documentclass[twocolumn,10pt]{amsart}
+
+\usepackage[letterpaper,margin=0.8in,columnsep=0.25in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric}
+\usepackage{subfig}
+\usepackage[hidelinks]{hyperref}
+
+\makeatletter
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {1.6ex \@plus .4ex \@minus .2ex}%
+  {0.7ex \@plus .2ex}%
+  {\normalfont\bfseries}}
+\makeatother
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\title{Identifying Vertices from a Null in a Weighted Walk Sum}
+\author{Nikhil Acharya}
+\address{Department of Mathematics and Computing, National Institute of
+Technology Hamirpur, Hamirpur, Himachal Pradesh 177005, India}
+\keywords{graph theory, walk counting, vertex identification, complex weights,
+graph reconstruction}
+
+\begin{document}
+
+\begin{abstract}
+We study whether a vertex can be identified by how its removal changes a
+weighted sum over walks. We assign each vertex a complex weight of unit modulus
+and choose the phases so that the sum over all walks of a fixed length between
+two endpoints is zero. Removing a candidate leaves the amplitude of walks that
+avoid it; because the full sum is zero, this residual is also the negative of
+the contribution from walks through the deleted vertex. We prove that two
+candidates have identical residual polynomials exactly when the same walks avoid
+them, a condition decided by integer walk counts alone. Reading the residual at
+several choices of endpoints refines the classes, and we determine which choices
+separate which candidates, how many are needed, and the one connected graph that
+no family of readings resolves. We give a quasi-Newton method for finding the
+phases and test it on 27 graph configurations with up to 1,600 vertices. The
+method reaches the prescribed null tolerance from every tested starting point.
+However, different candidates can still produce residuals too close to
+distinguish reliably: normalized gaps generally shrink on larger tested graphs,
+at rates that depend on graph structure. Thus walk counts determine theoretical
+distinguishability, while residual gaps limit practical localisation.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A vertex can be identified by measuring how a walk sum changes when that vertex
+is removed. The basic idea is simple: choose weights so that the total amplitude
+of walks between two fixed vertices cancels to zero. Deleting a candidate
+removes every walk that passes through it, leaving a residual amplitude. At the
+original cancellation, this residual is the negative of the removed walks'
+contribution. We can therefore identify the deleted vertex by comparing the
+measured residual with values computed in advance for each candidate.
+
+Let $G = (V, E)$ be a finite, connected, undirected graph with $n = |V|$
+vertices and adjacency matrix $A$, where $A_{uv} = 1$ when $u$ and $v$ share an
+edge and $A_{uv} = 0$ otherwise. Choose two vertices $s$ and $t$ as the
+endpoints of the walk sum; every other vertex is a candidate, so $V' = V
+\setminus \{s,t\}$. Give each vertex $v$ a real phase $\theta_v$ and the complex
+weight $z_v = e^{i\theta_v} = \cos\theta_v + i \sin\theta_v$, where $i^2 = -1$.
+Thus $|z_v| = 1$. Collect the phases in $\theta = (\theta_v)_{v \in V}$. Define
+the transfer matrix by $M_{uv} = A_{uv} z_v$, so a walk picks up the weight of
+each vertex it enters. For a fixed length $L$, the total amplitude is
+\begin{equation}
+T(\theta) = (M^L)_{st},
+\label{eq:total}
+\end{equation}
+which sums the weights of all length-$L$ walks from $s$ to $t$, counting walks
+with multiplicity. We choose $L$ and the phases so that $T(\theta) = 0$; we call
+this a null of the walk sum. If we delete a candidate set $K \subseteq V'$, the
+surviving amplitude is
+\begin{equation}
+R(K) = (M_K^{L})_{st},
+\label{eq:res}
+\end{equation}
+where $M_K$ is obtained from $M$ by setting the rows and columns in $K$ to zero.
+Since the full sum vanishes, $R(K)$ is the negative of the contribution from
+walks that enter $K$.
+
+For a single deleted vertex $v$, write $R(v) = R(\{v\})$. Every surviving walk
+avoids $v$ and therefore contains no factor $z_v$. In particular,
+\begin{equation}
+\frac{\partial R(v)}{\partial \theta_v} \equiv 0 .
+\label{eq:noself}
+\end{equation}
+So the residual does not reveal the deleted vertex's own weight. Instead, we
+compute the residual for each candidate in advance, then match the observed
+value to that list. This works only if the candidates give distinct residual
+values. There are two ways it can fail: two candidates may have the same
+residual polynomial for every choice of weights, or different polynomials may
+happen to agree at the particular weights used. We characterise the first case
+exactly and check the second numerically.
+
+The walks contributing to one residual may overlap, so the measurement reports a
+collection of walks rather than a single route. This makes the graph's walk
+structure---not connectivity alone---the key to determining which candidates can
+be distinguished. Existing interference and quantum-walk methods address related
+questions, but not identification from one complex residual when the walks
+overlap and all have the same fixed length.
+
+Our contributions are fivefold:
+\begin{enumerate}
+\item We characterise residual polynomials exactly. A residual is identically
+zero precisely when no length-$L$ walk avoids the deleted set. Two candidates
+have the same residual polynomial precisely when the same length-$L$ walks avoid
+them. Both tests reduce to integer walk counts.
+\item We show how these walk-avoidance classes determine the limits of
+localisation. Candidates whose removal separates $s$ from $t$ share the zero
+residual, but non-separating candidates can also be indistinguishable. We give
+examples of both outcomes, including graphs for which no walk length satisfies
+the required conditions.
+\item We give conditions for choosing the walk length and construct the phases
+by quasi-Newton descent on $|T|^2$, using an analytic Jacobian. The method
+reached a null from every tested starting point.
+\item We evaluate 27 graph configurations with up to 1,600 vertices. We measure
+localisation across repeated starts, test sensitivity to multiplicative and
+additive reading errors, and report computational costs.
+\item We determine what several readings resolve. Taking the endpoints from a
+family of pairs refines the classes to their common refinement. We give the
+exact criterion for a pair of endpoints to separate two candidates, show that
+three readings are both necessary and enough on every connected graph of at
+least six vertices, and identify the one connected graph that no family of
+readings resolves.
+\end{enumerate}
+
+\section{Related Work}
+
+Setting a network so that the amplitude between two sites vanishes is an
+established design problem. In quantum-waveguide systems, an attached resonator
+can create an exact transmission zero at a chosen energy \cite{shao1994}. In
+molecular conduction, the same phenomenon can be described using walk counts and
+vertex-deleted characteristic polynomials \cite{tsuji2018}. Sett et al.
+\cite{sett2019} use phases in a continuous-time quantum walk to suppress
+transfer to a chosen vertex at all times, and propose the loss of this
+suppression as a probe of decoherence. The cancellation studied here is related;
+our focus is what the remaining amplitude reveals after a vertex is removed.
+
+Many methods detect changes in an interference signal. Discrete-time quantum
+walks on star graphs can detect an anomalous subgraph and identify the spoke
+that carries it \cite{feldman2010}, \cite{cottrell2014}. In a driven beam, a
+crack shifts an antiresonance, and that shift can locate the crack
+\cite{dilena2004}. Interaction-free measurements use a dark output port in a
+two-path interferometer, so that an obstruction in one arm is detected without
+absorbing the probe \cite{elitzur1993}, \cite{kwiat1995}, \cite{vaidman2003},
+\cite{hosten2006}. Localisation has been approached the same way, by testing
+candidate positions in sequence \cite{nakamura2023}, \cite{franco2026} or in
+one pass over $d$ disjoint paths \cite{chaturvedi2026}. All of these read a
+change in a measured quantity, and all of them keep the candidate locations on
+disjoint routes. Our walks overlap, so that separation of candidates is not
+available, and the question becomes how many distinct values one amplitude can
+take.
+
+Combining several readings to remove a degeneracy has been studied in a
+different physical setting. Dukov et al. \cite{dukov2026} localise an intruder
+in an array of coupled resonators by how it breaks a latent symmetry, observe
+that intruders at different positions break one symmetry identically, and report
+numerically that two symmetries pin the position and three pin position and
+radius. Their observations are not accompanied by proofs. Section~\ref{sec:multi}
+is the graph counterpart, where the corresponding count can be settled exactly.
+
+Quantum walks have also been used to search graphs. Spatial search amplifies the
+amplitude at a marked vertex, with performance tied to the spectral gap
+\cite{childs2004}. More broadly, quantum walks support search algorithms such as
+element distinctness \cite{ambainis2007} and the framework of Magniez et al.
+\cite{magniez2011}; walk sums are also used as computational tools
+\cite{dawson2005}, \cite{koh2017}. These approaches amplify and read the marked
+vertex. We instead infer a deleted vertex from the value of one global
+amplitude.
+
+Walk counts are a standard way to distinguish vertices in algebraic graph
+theory. Two vertices are cospectral when deleting either one leaves subgraphs
+with the same characteristic polynomial. Godsil and Smith \cite{godsil2024}
+review equivalent descriptions, including equality of closed-walk counts
+$(A^k)_{uu} = (A^k)_{vv}$ at every length. Ballini and Deniskin
+\cite{ballini2020} treat weighted counts and show that equality of
+$(e^{\beta A})_{uu}$ at an algebraic $\beta \neq 0$ also implies cospectrality.
+Fuhlbr\"uck et al. \cite{fuhlbruck2024} bound how many walk lengths are needed
+for counts from one vertex to determine the others, while Schwenk
+\cite{schwenk1979} studies vertex sets whose deletion leaves the same
+characteristic polynomial. Morfonios et al. \cite{morfonios2021} call two
+cospectral vertices walk equivalent when the weighted numbers of walks from each
+into a fixed subset agree at every length, and Erden and Atay
+\cite{erden2026} construct cospectral vertices from orbits of subgraphs. These
+comparisons use closed walks or walk counts summed over all lengths. Our result
+compares the sets of walks from $s$ to $t$ at one fixed length. When all lengths
+are combined with real weights, a related difference between full and
+vertex-deleted walk sums appears in communicability betweenness
+\cite{estrada2009}; that measure scores vertices rather than distinguishing
+them.
+
+A closely related identifiability condition appears in network tomography. Ma et
+al. \cite{ma2017} show that a failed node can be identified from end-to-end
+probes exactly when each node lies on a probe and no two nodes lie on the same
+set of probes. This resembles our walk-avoidance condition, but their reading is
+a vector with one bit per probe: a single differing coordinate separates two
+nodes. Here the reading is one complex number. As a polynomial in the weights,
+it retains exactly which walks avoid a candidate, though some distinctions can
+disappear at a particular null (Remark~\ref{rem:null}). Faulty edges in
+resistive networks can also be located from effective resistances
+\cite{fiedorowicz2025}, but that work asks how many measurements are needed,
+rather than what one fixed measurement can resolve.
+
+The remaining question is what happens when routes overlap. In an
+interferometer, candidate paths are disjoint, so each obstruction can be
+reported separately. In a graph, walks share vertices, and a single residual can
+reflect several overlapping routes. We determine exactly which vertices this one
+reading can distinguish.
+
+\section{Methodology}
+
+\subsection{The weighted walk model}
+
+We use the graph, endpoints, phases, weights, and walk amplitudes defined in the
+Introduction. Index the vertices by $1, \dots, n$; the adjacency, transfer, and
+vertex-deleted matrices therefore all have order $n \times n$. For matrix
+manipulations, write $D = \mathrm{diag}(z_1, \dots, z_n)$, so the transfer
+matrix already defined there can also be written $M = AD$. Figure~\ref{fig:del}
+illustrates the deletion in Eq.~\eqref{eq:res}: removing $v$ removes its
+incident edges, and the remaining walks contribute to $R(v)$.
+
+\begin{figure}[!t]
+\centering
+\subfloat[Before deletion]{%
+\begin{minipage}{0.46\columnwidth}\centering
+\begin{tikzpicture}[scale=0.95,every node/.style={draw,ellipse,inner sep=1.3pt,
+  font=\footnotesize,minimum width=12pt}]
+\node (s) at (0,0) {$s$};
+\node (t) at (2.0,0) {$t$};
+\node (u) at (1.0,0.8) {$u$};
+\node[draw=red,thick] (v) at (1.0,-0.8) {$v$};
+\draw (s) -- (u); \draw (u) -- (t); \draw (s) -- (v); \draw (v) -- (t);
+\end{tikzpicture}
+\end{minipage}}
+\hfil
+\subfloat[After deleting $v$]{%
+\begin{minipage}{0.46\columnwidth}\centering
+\begin{tikzpicture}[scale=0.95,every node/.style={draw,ellipse,inner sep=1.3pt,
+  font=\footnotesize,minimum width=12pt}]
+\node (s) at (0,0) {$s$};
+\node (t) at (2.0,0) {$t$};
+\node (u) at (1.0,0.8) {$u$};
+\node[draw=red,thick] (v) at (1.0,-0.8) {$v$};
+\draw (s) -- (u); \draw (u) -- (t);
+\draw[red,dashed] (s) -- (v); \draw[red,dashed] (v) -- (t);
+\draw[red,thick] (0.72,-0.52) -- (1.28,-1.08);
+\draw[red,thick] (1.28,-0.52) -- (0.72,-1.08);
+\end{tikzpicture}
+\end{minipage}}
+\caption{Deleting candidate vertex $v$ removes its incident edges. The remaining
+$s$--$t$ walks avoid $v$ and contribute to $R(v)$.}
+\label{fig:del}
+\end{figure}
+
+To study how the phases act on edges, it is useful to write the same walk
+operator in a symmetric form. Choose the diagonal square root $D^{1/2} =
+\mathrm{diag}(e^{i\theta_1/2}, \dots, e^{i\theta_n/2})$ and set $S = D^{1/2} A
+D^{1/2}$. Then
+\begin{equation}
+M^L = D^{-1/2} S^L D^{1/2}, \qquad S = D^{1/2} A D^{1/2},
+\label{eq:sym}
+\end{equation}
+and hence $T = z_s^{-1/2} (S^L)_{st} z_t^{1/2}$. The factors outside $(S^L)_{st}$
+are nonzero, so $T$ vanishes exactly when $(S^L)_{st}$ does.
+
+The matrix $S$ places half of each endpoint phase on every edge: $S_{uv} = A_{uv}
+e^{i(\theta_u + \theta_v)/2}$. It is complex symmetric, but not usually
+Hermitian, and $|S_{uv}| = A_{uv}$. These phases cannot in general be removed by
+a diagonal change of basis. For an edge $uv$, the product of the two opposite
+entries, $S_{uv} S_{vu} = z_u z_v$, is unchanged by diagonal similarity. Thus if
+$z_u z_v \neq 1$ on an edge, its phases cannot both be gauged away. The weights
+are not on-site energies; Eq.~\eqref{eq:total} remains a weighted sum over
+walks.
+
+\subsection{Why we use walks}
+
+We sum walks, not simple paths. A walk may revisit vertices; this is what makes
+the sum a matrix power. By contrast, counting simple $s$--$t$ paths is
+$\#P$-complete, and counting such paths of a specified length is
+$\#W[1]$-complete when parameterised by that length \cite{valiant1979},
+\cite{flum2004}. Walks of length $L$ can be summed by repeatedly multiplying a
+vector by the sparse adjacency matrix, in $O(|E|L)$ operations.
+
+\subsection{Choosing the walk length}
+\label{sec:length}
+
+Let $N_K$ be the number of length-$L$ walks from $s$ to $t$ that avoid every
+vertex in $K$, and let $N = N_\emptyset$ be the total number of such walks. In
+particular, $N_v$ abbreviates $N_{\{v\}}$. Write $d(x,y)$ for the length of the
+shortest path between vertices $x$ and $y$ in $G$. The length $L$ must meet
+three requirements.
+
+\begin{enumerate}
+\item Every candidate must appear. Each candidate $v$ must lie on at least one
+length-$L$ walk, or equivalently $N_v < N$. For each candidate $v$, the shortest
+walk through it has length $d(s,v) + d(v,t)$. We call the largest of these
+lengths the coverage bound $L_{\mathrm{cov}}$; the chosen length $L$ must be at
+least this large:
+\begin{equation}
+L \ge L_{\mathrm{cov}} = \max_{v \in V'}\ \bigl(d(s,v) + d(v,t)\bigr),
+\label{eq:cov}
+\end{equation}
+because a walk through $v$ must be at least this long. Meeting the bound alone is
+not enough: parity and the available exact walk lengths also matter. We therefore
+check coverage using exact walk counts.
+\item The walk sum must be able to vanish. Each walk contributes a monomial of
+modulus one. If there is only one walk, then $|T| = 1$ for every choice of
+weights. More generally, group walks that have the same monomial. Index the
+distinct monomials by $m$ and write $T = \sum_m c_m \mu_m$, where $\mu_m$ is a
+monomial of modulus one and $c_m$ is the number of walks that produce it. Let
+$c_{\max} = \max_m c_m$ be the largest such count. The triangle inequality gives
+$|T| \ge 2c_{\max} - \sum_m c_m$. Thus a null is impossible if one monomial
+accounts for more than half of all walks. Because this test requires grouping the
+monomials, in practice we check for a null numerically.
+\item A non-separating candidate must survive. If deleting $v$ does not separate
+$s$ from $t$, at least one length-$L$ walk must avoid it, so $N_v > 0$.
+Otherwise its residual polynomial is zero, just like that of a candidate whose
+deletion separates the endpoints.
+\end{enumerate}
+
+We test admissible lengths in increasing order, starting at $L_{\mathrm{cov}}$.
+For each length, exact walk counts determine whether coverage and survival hold;
+optimisation then tests whether a null can be reached and whether the resulting
+residuals separate the polynomial classes. We select the first tested length for
+which all these checks succeed, using the acceptance criteria in
+Section~\ref{sec:null}.
+
+\subsection{Finding a null}
+\label{sec:null}
+
+After choosing the length $L$ defined in the Introduction, we seek phases that
+make the total amplitude $T$ as small as possible. Define the real-valued
+objective $f(\theta) = |T(\theta)|^2$ and use its analytic gradient to guide the
+search. For each vertex $v$, let $e_v$ be the $n$-entry column vector that is 1
+at entry $v$ and 0 elsewhere. For integer indices $j, k \ge 0$, define the row
+vector $\ell_j = e_s^\top M^j$ and the column vector $r_k = M^k e_t$.
+Differentiating the transfer matrix with respect to $\theta_v$ gives
+\[
+\frac{\partial M}{\partial \theta_v} = i z_v A e_v e_v^\top .
+\]
+The product rule then gives
+\[
+\frac{\partial M^L}{\partial \theta_v}
+= \sum_{j=0}^{L-1} M^j \frac{\partial M}{\partial \theta_v} M^{L-1-j} .
+\]
+Taking the $(s,t)$ entry of this matrix derivative gives
+\begin{align}
+\frac{\partial T}{\partial \theta_v}
+&= i z_v \sum_{j=0}^{L-1} (e_s^\top M^j A e_v)(e_v^\top M^{L-1-j} e_t) \nonumber\\
+&= i z_v \sum_{j=0}^{L-1} \bigl(\ell_j A\bigr)_v \bigl(r_{L-1-j}\bigr)_v .
+\label{eq:jac}
+\end{align}
+This sum accounts for every position where a walk can enter $v$: the first factor
+describes the walk up to that step, and the second describes the remaining steps.
+Computing the full Jacobian costs $O(L)$ matrix--vector products. By the chain
+rule, the gradient of the real-valued objective is
+\begin{equation}
+\frac{\partial f}{\partial \theta_v}
+= 2\,\mathrm{Re}\!\left(\overline{T}\,\frac{\partial T}{\partial \theta_v}\right).
+\label{eq:grad}
+\end{equation}
+
+We use L-BFGS-B with this objective and supplied Jacobian, allowing at most
+4,000 iterations. The stopping tolerances are $10^{-18}$ for the objective and
+$10^{-14}$ for the gradient. Initial phases are sampled uniformly from $[0,
+2\pi)$ using a seeded generator. We accept a solve when $|T| < 10^{-10}$ and, if
+there is more than one walk-avoidance class, the smallest distance between
+residuals from different classes exceeds $10^{-3}$. For a single class, only the
+null condition applies. Otherwise, we restart from a new random initial point, up
+to eight times on smaller graphs and four times on larger ones.
+
+A small example shows both what the construction can do and when it fails. Let
+$G$ have vertices $s, u, v, t$ and edges $su$, $sv$, $ut$, $vt$, and $uv$. The
+coverage bound is $L_{\mathrm{cov}} = 2$. At length two, the only walks from $s$
+to $t$ are $s\,u\,t$ and $s\,v\,t$, so
+\[
+T = z_t (z_u + z_v).
+\]
+This vanishes when the phases of $u$ and $v$ differ by $\pi$. For example, take
+$\theta_u = 0$, $\theta_v = \pi$, and $\theta_t = 0$. Then $T = 0$, while $R(u) =
+z_v z_t = -1$ and $R(v) = z_u z_t = +1$. Neither candidate separates $s$ from
+$t$, yet their residuals differ at this null. At length three, however, the only
+walks are $s\,u\,v\,t$ and $s\,v\,u\,t$, and both contribute the same monomial
+$z_u z_v z_t$. Thus $|T| = 2$ for every choice of weights, so the null
+requirement fails. Both a search over 4,000 random weight vectors and the
+gradient method from 20 starts stop at $|T| = 2.000$.
+
+\subsection{Experimental protocol}
+
+For each graph, we choose a walk length using Section~\ref{sec:length}, find
+phases using Section~\ref{sec:null}, and compute and store one residual for every
+candidate. We then delete each candidate in turn and match the resulting reading
+to the nearest stored value. Accuracy is the fraction of candidates identified
+correctly. Candidates in the same class share one reading, so at most one member
+of that class can be identified by this rule.
+
+We test paths, cycles, ladders, grids, a balanced tree, a star, complete graphs,
+barbells, and random graphs. A ladder with parameter $k$ has two rows and $k$
+columns; a barbell with parameter $k$ consists of two $k$-vertex complete graphs
+joined by one edge. A grid with dimensions $a \times b$ has $a$ rows and $b$
+columns, $C_q$ denotes a cycle on $q$ vertices, and $K_q$ denotes a complete
+graph on $q$ vertices. The listed tree depth is the number of edges from its root
+to a leaf. To generate a random graph with $n$ vertices and $m$ edges, we begin
+with the path $0\,1\cdots(n-1)$ and add distinct vertex pairs, sampled uniformly,
+until the graph has $m$ edges. The random seed is $n$, except for the three
+random graphs in Table~\ref{tab:main}, which use seeds 1, 2, and 3. Those graphs
+have 32 edges on 16 vertices, 48 edges on 24 vertices, and 80 edges for the dense
+16-vertex case. In every graph, $s$ and $t$ are the first and last vertices. Walk
+counts and walk-avoidance classes use exact integer arithmetic; complex
+amplitudes and optimisation use double precision. We recheck each accepted null
+at 50-digit precision.
+
+We test two kinds of reading error using 200 trials per candidate at each level.
+In both models, $g_1$ and $g_2$ are independent standard normal random variables
+drawn from a generator seeded at zero, and $\epsilon$ is the relative error
+level. Here $R$ denotes the residual for the candidate being tested, and
+$|R|_{\max} = \max_{v \in V'} |R(v)|$ is the largest residual magnitude over all
+candidates. Multiplicative error replaces $R$ by $R(1 + \epsilon(g_1 + ig_2))$,
+so the noise scales with that candidate's residual. Additive error replaces it by
+$R + \epsilon |R|_{\max} (g_1 + ig_2)$, applying the same noise scale to every
+candidate. We use four graphs, each solved afresh as in Section~\ref{sec:null}: a
+$3 \times 6$ grid and a ladder with $k = 6$ (used nowhere else); a random graph
+on 60 vertices with 120 edges and seed 60 (also used in Table~\ref{tab:size});
+and a random graph on 24 vertices with 48 edges and seed 24 (different from the
+24-vertex graph in Table~\ref{tab:main}). We perturb only the reading, then match
+it to the nearest stored value. If values tie exactly, we choose the first
+candidate in the list.
+
+For timing, we use a separate family of random graphs with 16, 20, 40, 60, 100,
+and 150 vertices, each with $|E| = 3|V|$. We generate them by the same rule,
+using the vertex count as the seed. Timings are wall-clock measurements on one
+machine (an Intel Xeon at 2.80 GHz with two cores). We average 200 repetitions
+for one reading and five repetitions for the full table. The reported reading
+time covers the walk sum alone; the adjacency matrix and weights are already
+formed. Timings vary from run to run.
+
+The supplementary archive contains the scripts and logs used to produce the
+reported numbers. Walk counts and walk-avoidance classes reproduce exactly. The
+optimisation uses fixed seeds, so the cancellations, residual gaps, and
+accuracies reproduce to the stated tolerances in the same software environment:
+Python 3.13, NumPy 2.5, and SciPy 1.18 on 64-bit hardware. Different library
+versions or floating-point reduction orders may change the final digits. The
+enumerations of Section~\ref{sec:multi} use NetworkX in the same environment.
+
+\section{Results}
+
+\subsection{Which vertices can be distinguished}
+
+Each length-$L$ walk contributes a monomial: the product of the weights on the
+vertices it enters. When several walks produce the same monomial, their
+contributions add. The residual is therefore a polynomial with non-negative
+integer coefficients. This lets us characterise exactly when a residual vanishes
+and when two candidates produce the same polynomial.
+
+\begin{theorem}[Residual of a deleted set]
+\label{thm:main}
+Let $K \subseteq V'$. Then $R(K) = 0$ for every choice of unit-modulus weights if
+and only if $N_K = 0$, that is, if and only if no $s$--$t$ walk of length $L$
+avoids $K$.
+\end{theorem}
+
+\begin{proof}
+By Eq.~\eqref{eq:res}, $R(K)$ is the sum of the monomials of exactly those walks
+that avoid $K$. Its coefficients are the numbers of avoiding walks carrying each
+monomial, so they are non-negative. Distinct monomials are linearly independent
+as functions on the unit torus of weights; hence a polynomial that vanishes for
+every unit-modulus assignment has every coefficient zero. This happens exactly
+when no walk avoids $K$.
+\end{proof}
+
+\begin{theorem}[Separation]
+\label{thm:sep}
+Let $u \neq v$ in $V'$. Then $R(u) = R(v)$ as polynomials (equivalently, for
+every choice of unit-modulus weights) if and only if the same walks of length $L$
+avoid both, equivalently if and only if $N_u = N_v = N_{\{u,v\}}$.
+\end{theorem}
+
+\begin{proof}
+If the same walks avoid both, the two sums in Eq.~\eqref{eq:res} run over the
+same walks and agree term by term. Conversely, the walks avoiding both $u$ and
+$v$ appear in $R(u)$ and in $R(v)$ alike and cancel in the difference, leaving
+the walks that avoid exactly one of the two vertices. Let $w$ denote a length-$L$
+walk and let $a_w$ be the product of the weights on the vertices entered by $w$.
+\[
+R(u) - R(v) = \sum_{\substack{w \text{ avoids } u,\\ \text{enters } v}} a_w
+ \; - \sum_{\substack{w \text{ avoids } v,\\ \text{enters } u}} a_w .
+\]
+Every monomial in the first sum contains $z_v$ and not $z_u$, and every monomial
+in the second contains $z_u$ and not $z_v$, so the two families are disjoint.
+Distinct monomials are linearly independent as functions on the unit torus, and
+the coefficients within each family are non-negative. Thus the difference
+vanishes for every unit-modulus assignment only if both families are empty. This
+says that no walk avoids $u$ while entering $v$ and none avoids $v$ while
+entering $u$: the avoided sets coincide. Counting, the first family is empty
+exactly when $N_u = N_{\{u,v\}}$ and the second exactly when $N_v = N_{\{u,v\}}$.
+\end{proof}
+
+These conditions involve only integer walk counts. We can compute them from the
+$(s,t)$ entry of an adjacency-matrix power after deleting the relevant rows and
+columns. This gives the full partition of candidates into identical-residual
+classes without choosing any weights.
+
+In one special case, the same decomposition also gives the exact distance between
+two residuals.
+
+\begin{corollary}[A difference fixed by counting]
+\label{cor:gap}
+Write $p = N_u - N_{\{u,v\}}$ and $q = N_v - N_{\{u,v\}}$ for the sizes of the
+two families in the proof above, and $k = p + q$. If one family is empty and
+every walk of the other carries the same monomial, then
+\[
+|R(u) - R(v)| = k
+\]
+for every unit-modulus assignment.
+\end{corollary}
+
+\begin{proof}
+With one family empty the difference is $k$ copies of a single monomial, of
+modulus one.
+\end{proof}
+
+If exactly one walk distinguishes the pair, the condition holds with $k = 1$. In
+general, we cannot give a similar lower bound. A large residual difference would
+require one monomial to dominate the walks that distinguish the pair. By
+contrast, a reachable null requires that no monomial dominate the full sum
+(Section~\ref{sec:length}). Because these requirements work against each other,
+we measure the residual gaps rather than claim a general bound.
+
+\begin{remark}
+\label{rem:null}
+Theorems~\ref{thm:main} and \ref{thm:sep} hold for every weight assignment, but
+our construction uses only weights for which $T(\theta) = 0$. At such a null, two
+additional coincidences can occur. First, if no length-$L$ walk enters a
+candidate $v$, then $R(v) = T = 0$. Its reading is therefore the same as that of
+a candidate avoided by no walk, even though the residual polynomials differ. The
+coverage condition in Section~\ref{sec:length} rules out this case. Second,
+distinct residual polynomials may agree at the particular weights chosen. The
+next proposition describes when such agreement is exceptional; our numerical
+checks also verify separation at each accepted null.
+\end{remark}
+
+\begin{proposition}[Agreement at a null is exceptional]
+\label{prop:atnull}
+Let $u \neq v$ with $R(u) \neq R(v)$ as Laurent polynomials in the weights and set
+$\Delta = R(u) - R(v)$. If no non-unit irreducible factor of $T$ divides
+$\Delta$, then the complex zero set of $T$ is not contained in that of $\Delta$.
+Thus the weights at which both $T$ and $\Delta$ vanish form a lower-dimensional
+subset of the null set.
+\end{proposition}
+
+\begin{proof}
+The Laurent polynomials over $\mathbb{C}$ in $z_1, \dots, z_n$ allow positive and
+negative integer powers of the weights. They form a unique factorisation domain
+whose units are the monomials. Let $T_1, \dots, T_r$ be the non-unit irreducible
+factors of $T$, where $r$ is their number. For a polynomial $P$, write $V(P)$ for
+the set of complex weight assignments at which $P = 0$. The zero set of $T$ is
+the union of the sets $V(T_i)$, each irreducible and of dimension $n-1$ when
+non-empty. By the Nullstellensatz, $V(T_i) \subseteq V(\Delta)$ only if $T_i$
+divides $\Delta$. By hypothesis no $T_i$ divides $\Delta$, so $V(T_i) \cap
+V(\Delta)$ is a proper closed subset of the irreducible variety $V(T_i)$ and has
+dimension below $n-1$, for every $i$. The common zero set is the union of these
+intersections, so it is a proper subvariety of the variety of $T$, of strictly
+smaller dimension.
+\end{proof}
+
+Every length-$L$ walk enters $t$, and on some graphs all such walks also enter
+other fixed vertices. As a result, $T$ and $\Delta$ can share a monomial factor.
+Since weights are invertible, monomials are units in the Laurent-polynomial ring;
+this is why the proposition concerns only non-unit factors. We checked its
+hypothesis symbolically on eight graphs and all 241 candidate pairs with distinct
+residual polynomials. For each pair, we computed the greatest common divisor of
+$T$ and $\Delta$ over the rationals and removed their shared monomial factor. The
+remaining greatest common divisor was a unit in every case.
+
+The proposition concerns the complex zero set, whereas our weights lie on the
+unit torus. It does not show that the real null set avoids the zero set of
+$\Delta$ for every graph. Instead, we check numerically that residuals remain
+distinct at each null used in the experiments; the next section reports those
+results.
+
+A candidate whose removal separates $s$ from $t$ lies on every walk between them.
+It therefore has zero residual polynomial by Theorem~\ref{thm:main}, and all such
+candidates belong to the same class. If the survival condition in
+Section~\ref{sec:length} holds, these are the only candidates with zero residual
+polynomials. However, two non-separating candidates may still share a residual
+polynomial if they are avoided by exactly the same length-$L$ walks.
+
+\begin{corollary}[Walk-avoidance classes]
+\label{cor:classes}
+Define $u \sim_L v$ when the sets of length-$L$ $s$--$t$ walks avoiding $u$ and
+avoiding $v$ are equal. Then the equivalence classes of $\sim_L$ are exactly the
+classes of candidates with identical residual polynomials. If $L$ meets the
+coverage and survival conditions of Section~\ref{sec:length}, the class of zero
+residual polynomials consists exactly of the candidates whose removal separates
+$s$ from $t$. Complete distinguishability at the polynomial level holds if and
+only if every $\sim_L$ class is a singleton. At a particular null solution,
+complete numerical localisation additionally requires distinct residual values
+across all candidates and must be checked separately.
+\end{corollary}
+
+\begin{proof}
+The first statement is Theorem~\ref{thm:sep}. A separating candidate has no
+avoiding walk, so its residual polynomial is zero. By the survival condition,
+every non-separating candidate has at least one avoiding walk, so its residual
+polynomial is not identically zero by Theorem~\ref{thm:main}. The last statement
+follows from the definition of the equivalence classes. Distinct polynomials can
+still agree at a particular weight assignment, including one satisfying
+$T(\theta) = 0$, which is why the numerical separation check remains necessary.
+\end{proof}
+
+\begin{example}[Non-separating candidates can share a residual polynomial]
+\label{ex:share}
+Let $G$ consist of two internally vertex-disjoint paths of length three, $s - u -
+v - t$ and $s - a - b - t$, and take $L = 3$. The two walks give
+\[
+T = z_t (z_u z_v + z_a z_b).
+\]
+Choose unit-modulus weights so that $z_u z_v = -z_a z_b$, making $T = 0$. Then
+$R(u) = R(v) = z_a z_b z_t$ and $R(a) = R(b) = z_u z_v z_t$. Each candidate is
+non-separating, occurs on a length-three walk, and is avoided by another such
+walk, so the coverage and survival conditions hold. Nevertheless, the candidates
+on each path have identical residual polynomials, and the protocol recovers two
+of the four. Thus absence of a separating candidate does not guarantee complete
+localisation.
+\end{example}
+
+\begin{example}[A separating candidate need not prevent numerical localisation]
+\label{ex:sep}
+Let $G$ have edges $sa$, $ax$, $sx$, $xb$, $bt$, and $xt$, so two triangles share
+$x$ and $x$ separates $s$ from $t$. Take $L = 3$. The only $s$--$t$ walks of this
+length are $s$--$a$--$x$--$t$ and $s$--$x$--$b$--$t$, giving
+\[
+T = z_x z_t (z_a + z_b).
+\]
+Choose $z_a = -z_b$. Then $T = 0$ and
+\[
+R(x) = 0, \quad R(a) = z_x z_b z_t, \quad R(b) = z_a z_x z_t = -R(a),
+\]
+so the three candidate values are distinct. The length meets coverage and the
+non-separating candidates' survival requirement. Therefore a separating candidate
+does not, by itself, preclude complete numerical localisation.
+\end{example}
+
+\begin{lemma}
+\label{lem:survive}
+Let $v \in V'$ not separate $s$ from $t$. Write $G - v$ for the graph obtained by
+deleting $v$ and its incident edges, and let $\ell = d_{G-v}(s,t)$ be the
+shortest path length between $s$ and $t$ in that graph. If $L \ge \ell$ and $L
+\equiv \ell \pmod 2$, then some $s$--$t$ walk of length $L$ avoids $v$.
+\end{lemma}
+
+\begin{proof}
+Take a shortest $s$--$t$ path in $G - v$ and traverse its first edge back and
+forth $(L - \ell)/2$ further times. The result is an $s$--$t$ walk of length $L$
+in $G - v$.
+\end{proof}
+
+Lemma~\ref{lem:survive} gives a sufficient condition for the survival requirement
+for an individual candidate. A single $L$ satisfying it for all non-separating
+candidates need not exist. For example, let $G$ consist of two internally
+vertex-disjoint $s$--$t$ paths of lengths 3 and 8. Deleting a candidate on the
+short path leaves a tree in which all surviving $s$--$t$ walks have even length;
+deleting a candidate on the long path leaves a tree in which all surviving walks
+have odd length. At every odd $L$ some candidates are avoided by no walk, and at
+every even $L$ others are. Thus the survival requirement fails at every length in
+this graph, despite there being no separating candidate.
+
+Taken together, these results show that connectivity alone does not determine
+which candidates can be distinguished. Non-separating candidates can share a
+polynomial class, while a separating candidate can still have a distinct reading
+at a suitable null. The walk-avoidance partition gives the exact structural
+limit; the chosen weights determine whether that distinction is visible in one
+reading.
+
+\begin{table*}[!t]
+\caption{Predicted and measured localisation accuracy. Cand. is the number of
+candidate vertices; sep. counts candidates whose removal disconnects $s$ from
+$t$; and classes is the number of distinct residual polynomials. Walks counts the
+length-$L$ walks. The normalised gap is the smallest distance between residuals
+from different classes divided by the largest residual magnitude, $|R|_{\max}$.
+Multiplying by this magnitude gives the absolute gap. Dashes mark an undefined
+gap, as on paths with one class. Predicted accuracy is classes divided by
+candidates; measured accuracy is the fraction correctly identified at the
+selected null.}
+\label{tab:main}
+\centering
+\begin{tabular}{lrrrrrrrrrr}
+\hline
+graph & $|V|$ & cand. & $L$ & sep. & classes & walks & $|T|$ & gap & $|R|_{\max}$ & measured\\
+\hline
+Path 8        &  8 &  6 &  9 &  6 &  1 & 7 & $4.2\times10^{-13}$ & --- & --- & 17\%\\
+Path 12       & 12 & 10 & 13 & 10 &  1 & 11 & $8.9\times10^{-16}$ & --- & --- & 10\%\\
+Cycle $C_{10}$& 10 &  8 &  9 &  0 &  8 & 127 & $3.8\times10^{-14}$ & $9.7\times10^{-2}$ & 10.25 & 100\%\\
+Ladder $k{=}5$& 10 &  8 &  5 &  0 &  8 & 5 & $1.4\times10^{-13}$ & $5.8\times10^{-1}$ & 1.73 & 100\%\\
+Ladder $k{=}8$& 16 & 14 &  8 &  0 & 14 & 8 & $3.3\times10^{-14}$ & $1.8\times10^{-1}$ & 1.33 & 100\%\\
+Grid $3\times4$& 12 & 10 &  5 &  0 & 10 & 10 & $9.5\times10^{-14}$ & $1.7\times10^{-1}$ & 2.22 & 100\%\\
+Grid $4\times4$& 16 & 14 &  6 &  0 & 14 & 20 & $1.0\times10^{-13}$ & $1.4\times10^{-2}$ & 3.94 & 100\%\\
+Tree, depth 3 & 15 & 13 &  9 &  2 & 12 & 168 & $9.2\times10^{-14}$ & $3.7\times10^{-3}$ & 18.70 & 92\%\\
+Barbell $k{=}4$&  8 &  6 &  4 &  2 &  5 & 4 & $6.5\times10^{-13}$ & $1.0\times10^{0}$ & 1.00 & 83\%\\
+Barbell $k{=}5$& 10 &  8 &  4 &  2 &  7 & 6 & $3.5\times10^{-15}$ & $1.3\times10^{-1}$ & 1.00 & 88\%\\
+Complete $K_6$&  6 &  4 &  2 &  0 &  4 & 4 & $2.1\times10^{-14}$ & $6.7\times10^{-1}$ & 1.00 & 100\%\\
+Complete $K_8$&  8 &  6 &  2 &  0 &  6 & 6 & $1.1\times10^{-14}$ & $3.1\times10^{-1}$ & 1.00 & 100\%\\
+Star 10       & 10 &  8 &  3 &  0 &  8 & 9 & $1.4\times10^{-14}$ & $2.3\times10^{-1}$ & 1.00 & 100\%\\
+Random $n{=}16$& 16 & 14 &  6 &  0 & 14 & $5.9\times10^{2}$ & $5.2\times10^{-12}$ & $4.6\times10^{-2}$ & 16.83 & 100\%\\
+Random $n{=}24$& 24 & 22 &  8 &  0 & 22 & $2.2\times10^{3}$ & $9.6\times10^{-15}$ & $3.1\times10^{-2}$ & 38.74 & 100\%\\
+Dense $n{=}16$& 16 & 14 &  4 &  0 & 14 & $5.7\times10^{2}$ & $6.3\times10^{-13}$ & $4.1\times10^{-2}$ & 23.45 & 100\%\\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Construction and localisation as graph size grows. Columns shared with
+Table~\ref{tab:main} have the same meaning. This table adds the edge count and
+omits candidate and class counts because every candidate forms its own class;
+predicted accuracy is therefore 100\% throughout. The random graphs have $|E| =
+2|V|$.}
+\label{tab:size}
+\centering
+\begin{tabular}{lrrrrrrrrr}
+\hline
+graph & $|V|$ & $|E|$ & $L$ & sep. & walks & $|T|$ & gap & $|R|_{\max}$ & accuracy\\
+\hline
+Grid $3\times4$  &  12 &  17 &  5 & 0 & 10 & $9.5\times10^{-14}$ & $1.7\times10^{-1}$ & 2.22 & 100\%\\
+Grid $3\times8$  &  24 &  37 &  9 & 0 & 36 & $9.1\times10^{-13}$ & $2.2\times10^{-2}$ & 5.56 & 100\%\\
+Grid $3\times12$ &  36 &  57 & 13 & 0 & 78 & $4.5\times10^{-14}$ & $1.2\times10^{-3}$ & 10.14 & 100\%\\
+Grid $3\times16$ &  48 &  77 & 17 & 0 & 136 & $2.3\times10^{-14}$ & $1.7\times10^{-2}$ & 8.76 & 100\%\\
+Grid $3\times26$ &  78 & 127 & 27 & 0 & 351 & $1.4\times10^{-14}$ & $1.0\times10^{-3}$ & 6.73 & 100\%\\
+Random $n{=}20$  &  20 &  40 &  6 & 0 & $1.8\times10^{2}$ & $4.3\times10^{-13}$ & $4.1\times10^{-2}$ & 7.86 & 100\%\\
+Random $n{=}30$  &  30 &  60 & 10 & 1 & $4.2\times10^{3}$ & $3.0\times10^{-13}$ & $1.7\times10^{-2}$ & 43.51 & 100\%\\
+Random $n{=}40$  &  40 &  80 &  8 & 0 & $1.4\times10^{3}$ & $1.1\times10^{-14}$ & $6.8\times10^{-3}$ & 22.55 & 100\%\\
+Random $n{=}60$  &  60 & 120 &  8 & 0 & $1.0\times10^{4}$ & $3.6\times10^{-14}$ & $5.9\times10^{-3}$ & 108.23 & 100\%\\
+Random $n{=}80$  &  80 & 160 & 10 & 0 & $1.8\times10^{4}$ & $6.9\times10^{-14}$ & $6.7\times10^{-4}$ & 178.82 & 100\%\\
+Random $n{=}100$ & 100 & 200 & 10 & 0 & $4.9\times10^{4}$ & $6.5\times10^{-13}$ & $7.9\times10^{-4}$ & 181.20 & 100\%\\
+Random $n{=}150$ & 150 & 300 & 12 & 0 & $3.4\times10^{5}$ & $1.4\times10^{-12}$ & $1.5\times10^{-3}$ & 660.07 & 100\%\\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Numerical check of separation at the accepted nulls. Nulls counts
+independent starts (eight attempted per graph) that reached $|T| < 10^{-10}$.
+Margin is the smallest between-class residual gap divided by machine epsilon
+times the largest intermediate amplitude; we report its minimum and median
+across accepted nulls. The final column shows whether intersecting the partitions
+read from all nulls recovers the exact walk-avoidance partition.}
+\label{tab:margin}
+\centering
+\begin{tabular}{lrrrrrl}
+\hline
+graph & $L$ & nulls & classes & min margin & median margin & partition\\
+\hline
+Cycle $C_{10}$ & 9 & 8 &  8 & $1.0\times10^{14}$ & $1.9\times10^{14}$ & exact\\
+Ladder $k{=}5$ & 5 & 8 &  8 & $3.5\times10^{13}$ & $2.5\times10^{14}$ & exact\\
+Ladder $k{=}8$ & 8 & 8 & 14 & $3.0\times10^{11}$ & $1.9\times10^{13}$ & exact\\
+Grid $3\times4$ & 5 & 8 & 10 & $3.4\times10^{13}$ & $1.7\times10^{14}$ & exact\\
+Grid $4\times4$ & 6 & 8 & 14 & $2.1\times10^{13}$ & $7.8\times10^{13}$ & exact\\
+Tree, depth 3 & 9 & 8 & 12 & $1.4\times10^{12}$ & $2.3\times10^{13}$ & exact\\
+Barbell $k{=}4$ & 4 & 8 &  5 & $3.9\times10^{14}$ & $7.5\times10^{14}$ & exact\\
+Barbell $k{=}5$ & 4 & 8 &  7 & $4.4\times10^{12}$ & $1.3\times10^{14}$ & exact\\
+Complete $K_6$ & 2 & 8 &  4 & $5.1\times10^{14}$ & $1.7\times10^{15}$ & exact\\
+Complete $K_8$ & 2 & 8 &  6 & $1.6\times10^{14}$ & $5.0\times10^{14}$ & exact\\
+Star 10 & 3 & 8 &  8 & $3.1\times10^{13}$ & $8.2\times10^{14}$ & exact\\
+Random $n{=}16$ & 6 & 8 & 14 & $1.3\times10^{13}$ & $2.7\times10^{13}$ & exact\\
+Random $n{=}24$ & 8 & 8 & 22 & $3.6\times10^{12}$ & $1.4\times10^{13}$ & exact\\
+Dense $n{=}16$ & 4 & 8 & 14 & $4.9\times10^{13}$ & $9.1\times10^{13}$ & exact\\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Normalized separation between residual classes across independent
+starts. The upper block uses eight starts for the configurations in
+Tables~\ref{tab:main} and \ref{tab:size}. The lower block uses four starts per
+graph: three random graphs per row, with $|E| = 2|V|$ and seeds $|V|$, $|V|+1$,
+and $|V|+2$, and one graph per grid row. The classes count is averaged across the
+three random graphs. Nulled counts starts with $|T| < 10^{-10}$; abs. and rel.
+count starts whose gap also exceeds $10^{-3}$ in absolute or normalised terms.
+Dashes mark one-class graphs, where there is no between-class gap.}
+\label{tab:starts}
+\centering
+\begin{tabular}{lrrrrrrrr}
+\hline
+graph & $L$ & classes & nulled & smallest & median & largest & abs. & rel.\\
+\hline
+Path 8 & 9 & 1 & 8 & --- & --- & --- & 8 & 8\\
+Path 12 & 13 & 1 & 8 & --- & --- & --- & 8 & 8\\
+Cycle $C_{10}$ & 9 & 8 & 8 & $3.8\times10^{-2}$ & $1.0\times10^{-1}$ & $3.6\times10^{-1}$ & 8 & 8\\
+Ladder $k{=}5$ & 5 & 8 & 8 & $5.0\times10^{-2}$ & $2.3\times10^{-1}$ & $5.8\times10^{-1}$ & 8 & 8\\
+Ladder $k{=}8$ & 8 & 14 & 8 & $1.1\times10^{-2}$ & $9.9\times10^{-2}$ & $2.7\times10^{-1}$ & 8 & 8\\
+Grid $3\times4$ & 5 & 10 & 8 & $8.0\times10^{-2}$ & $1.1\times10^{-1}$ & $2.8\times10^{-1}$ & 8 & 8\\
+Grid $4\times4$ & 6 & 14 & 8 & $1.0\times10^{-2}$ & $5.0\times10^{-2}$ & $1.7\times10^{-1}$ & 8 & 8\\
+Tree, depth 3 & 9 & 12 & 8 & $3.7\times10^{-3}$ & $1.8\times10^{-2}$ & $1.5\times10^{-1}$ & 8 & 8\\
+Barbell $k{=}4$ & 4 & 5 & 8 & $6.1\times10^{-1}$ & $9.2\times10^{-1}$ & $1.0\times10^{0}$ & 8 & 8\\
+Barbell $k{=}5$ & 4 & 7 & 8 & $1.4\times10^{-2}$ & $1.0\times10^{-1}$ & $3.6\times10^{-1}$ & 8 & 8\\
+Complete $K_6$ & 2 & 4 & 8 & $3.2\times10^{-1}$ & $1.0\times10^{0}$ & $1.4\times10^{0}$ & 8 & 8\\
+Complete $K_8$ & 2 & 6 & 8 & $3.9\times10^{-2}$ & $2.8\times10^{-1}$ & $5.4\times10^{-1}$ & 8 & 8\\
+Star 10 & 3 & 8 & 8 & $5.7\times10^{-4}$ & $7.5\times10^{-2}$ & $2.3\times10^{-1}$ & 7 & 7\\
+Random $n{=}16$ & 6 & 14 & 8 & $4.3\times10^{-3}$ & $4.9\times10^{-2}$ & $1.6\times10^{-1}$ & 8 & 8\\
+Random $n{=}24$ & 8 & 22 & 8 & $1.4\times10^{-2}$ & $2.5\times10^{-2}$ & $6.8\times10^{-2}$ & 8 & 8\\
+Dense $n{=}16$ & 4 & 14 & 8 & $1.9\times10^{-2}$ & $4.5\times10^{-2}$ & $1.1\times10^{-1}$ & 8 & 8\\
+Grid $3\times8$ & 9 & 22 & 8 & $7.9\times10^{-3}$ & $3.4\times10^{-2}$ & $1.2\times10^{-1}$ & 8 & 8\\
+Grid $3\times12$ & 13 & 34 & 8 & $1.2\times10^{-3}$ & $1.5\times10^{-2}$ & $3.6\times10^{-2}$ & 8 & 8\\
+Grid $3\times16$ & 17 & 46 & 8 & $1.8\times10^{-3}$ & $9.7\times10^{-3}$ & $2.9\times10^{-2}$ & 8 & 8\\
+Grid $3\times26$ & 27 & 76 & 8 & $1.0\times10^{-3}$ & $2.8\times10^{-3}$ & $1.0\times10^{-2}$ & 8 & 8\\
+Random $n{=}20$ & 6 & 18 & 8 & $8.6\times10^{-3}$ & $2.2\times10^{-2}$ & $6.5\times10^{-2}$ & 8 & 8\\
+Random $n{=}30$ & 10 & 28 & 8 & $1.0\times10^{-2}$ & $2.3\times10^{-2}$ & $2.8\times10^{-2}$ & 8 & 8\\
+Random $n{=}40$ & 8 & 38 & 8 & $1.1\times10^{-3}$ & $1.4\times10^{-2}$ & $2.3\times10^{-2}$ & 8 & 8\\
+Random $n{=}60$ & 8 & 58 & 8 & $4.2\times10^{-3}$ & $6.2\times10^{-3}$ & $1.1\times10^{-2}$ & 8 & 8\\
+Random $n{=}80$ & 10 & 78 & 8 & $6.7\times10^{-4}$ & $2.6\times10^{-3}$ & $6.6\times10^{-3}$ & 8 & 6\\
+Random $n{=}100$ & 10 & 98 & 8 & $5.2\times10^{-4}$ & $8.1\times10^{-4}$ & $3.5\times10^{-3}$ & 8 & 3\\
+Random $n{=}150$ & 12 & 148 & 8 & $3.4\times10^{-4}$ & $1.1\times10^{-3}$ & $2.0\times10^{-3}$ & 8 & 5\\
+\multicolumn{9}{l}{\footnotesize larger sizes: four starts on each graph; three graphs per random row, one per grid row}\\
+Random $n{=}100$ & 10 & 98 & 12 & $5.2\times10^{-4}$ & $8.1\times10^{-4}$ & $6.5\times10^{-3}$ & 12 & 5\\
+Random $n{=}200$ & 12 & 198 & 12 & $2.9\times10^{-4}$ & $9.5\times10^{-4}$ & $1.6\times10^{-3}$ & 12 & 4\\
+Random $n{=}400$ & 17 & 398 & 12 & $7.7\times10^{-5}$ & $2.0\times10^{-4}$ & $4.7\times10^{-4}$ & 12 & 0\\
+Random $n{=}800$ & 15 & 798 & 12 & $2.5\times10^{-5}$ & $7.2\times10^{-5}$ & $2.1\times10^{-4}$ & 12 & 0\\
+Random $n{=}1600$ & 16 & 1598 & 12 & $4.4\times10^{-6}$ & $2.5\times10^{-5}$ & $5.4\times10^{-5}$ & 12 & 0\\
+Grid $3\times20$ & 21 & 58 & 4 & $2.8\times10^{-3}$ & $4.4\times10^{-3}$ & $7.0\times10^{-3}$ & 4 & 4\\
+Grid $3\times40$ & 41 & 118 & 4 & $1.1\times10^{-3}$ & $1.4\times10^{-3}$ & $3.0\times10^{-3}$ & 4 & 4\\
+Grid $3\times80$ & 81 & 238 & 4 & $9.9\times10^{-5}$ & $9.0\times10^{-4}$ & $1.4\times10^{-3}$ & 4 & 1\\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Localisation accuracy under relative reading error $\epsilon$, using 200
+trials per candidate at each level. The upper block uses multiplicative error,
+which scales with each residual; the lower block uses additive error, scaled by
+the largest residual.}
+\label{tab:noise}
+\centering
+\begin{tabular}{lrrrrrrr}
+\hline
+graph & $10^{-6}$ & $10^{-4}$ & $10^{-3}$ & $10^{-2}$ & $3\times10^{-2}$ & $10^{-1}$ & $3\times10^{-1}$\\
+\hline
+\multicolumn{8}{l}{multiplicative, $R(1 + \epsilon(g_1 + ig_2))$}\\
+Grid $3\times6$ & 100\% & 100\% & 100\% & 100.0\% & 98.8\% & 82.7\% & 56.2\%\\
+Ladder $k{=}6$ & 100\% & 100\% & 100\% & 100.0\% & 100.0\% & 99.6\% & 77.0\%\\
+Random $n{=}24$ & 100\% & 100\% & 100\% & 100.0\% & 99.5\% & 92.8\% & 59.4\%\\
+Random $n{=}60$ & 100\% & 100\% & 100\% & 99.6\% & 97.5\% & 90.7\% & 51.0\%\\
+\multicolumn{8}{l}{additive, $R + \epsilon|R|_{\max}(g_1 + ig_2)$}\\
+Grid $3\times6$ & 100\% & 100\% & 100\% & 96.8\% & 78.5\% & 48.4\% & 22.8\%\\
+Ladder $k{=}6$ & 100\% & 100\% & 100\% & 100.0\% & 100.0\% & 98.3\% & 58.6\%\\
+Random $n{=}24$ & 100\% & 100\% & 100\% & 99.9\% & 92.5\% & 52.3\% & 20.3\%\\
+Random $n{=}60$ & 100\% & 100\% & 100\% & 82.3\% & 55.6\% & 26.4\% & 9.8\%\\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Theory and measured accuracy}
+
+Table~\ref{tab:main} compares the number of classes predicted by
+Theorems~\ref{thm:main} and \ref{thm:sep} with the accuracy measured by the
+localisation procedure. The class count comes from exact integer walk counts; the
+measured accuracy comes from applying the protocol to each graph.
+
+The measured accuracy equals the class count divided by the number of candidates.
+Under the acceptance test, candidates in one class share a reading, while
+different classes have distinct readings. The table therefore confirms that the
+exact classes appear in the data, though it does not show how easy the null is to
+find.
+
+The five graphs with incomplete localisation are also the only five with a
+candidate that separates $s$ from $t$. On each path, every candidate separates the
+endpoints, so all residuals are zero and there is only one class. The
+between-class gap is therefore undefined.
+
+In all 16 graphs, the classes are as fine as the construction allows. When no
+candidate separates the endpoints, each candidate has its own class. When at
+least one does, the separating candidates form one zero-residual class and every
+other candidate forms a class of its own. No choice of length or weights can
+split the zero class: deleting any separating candidate leaves no $s$--$t$ walk,
+so its residual is identically zero by Theorem~\ref{thm:main}.
+
+The three larger grids in Table~\ref{tab:starts} illustrate why the theorem
+compares sets of walks, not just their counts. In each grid, every candidate is
+avoided by the same number of walks, yet all candidates belong to different
+classes. Thus the counts $N_v$ alone do not distinguish them; the pairwise test
+$N_u = N_v = N_{\{u,v\}}$ does. Merged classes also occur in random graphs: the
+three 200-vertex graphs have 198, 198, and 197 classes among 198 candidates. In
+the third graph, two candidates share a residual polynomial. The average in
+Table~\ref{tab:starts} hides this case; per-graph counts are in the supplementary
+archive.
+
+The null condition is not restrictive in these examples. In 11 of the 16 graphs,
+every walk has a distinct monomial, so the largest coefficient is 1. In the other
+five, it stays below the threshold at which a null becomes impossible. Thus the
+single-monomial case from Section~\ref{sec:length} is an extreme rather than a
+typical one.
+
+\subsection{Null accuracy and graph size}
+
+Table~\ref{tab:size} shows how the null and residual gaps behave as the graphs
+grow. Across Tables~\ref{tab:main} and \ref{tab:size}, the cancellation ranges
+from $8.9 \times 10^{-16}$ to $5.2 \times 10^{-12}$, below the acceptance
+threshold of $10^{-10}$. Residual gaps are generally smaller on larger graphs,
+although not at every step. The 30-vertex random graph is one exception to
+incomplete localisation: it has a separating candidate, yet all candidates are
+still identified.
+
+Together, the two tables contain 28 rows from 27 distinct configurations; the $3
+\times 4$ grid appears in both and gives the same result because it uses the same
+seed. All 28 optimisation runs reached $|T| < 10^{-10}$ on the first attempt, and
+every run already met the residual-separation threshold. No run was rejected or
+restarted. The reported accuracy therefore uses the first null found for each
+graph.
+
+We also need to check that distinct polynomial classes remain separated at the
+weights actually found. Rounding error grows with the largest intermediate
+amplitude during propagation, so distances below machine epsilon times that
+amplitude are not meaningful. Table~\ref{tab:margin} compares each observed gap
+with this numerical floor over eight independent nulls per graph. Every margin is
+at least $3.0 \times 10^{11}$, and the median margin is at least $1.4 \times
+10^{13}$, well above the floor. The observed separation is therefore not a
+rounding artefact. In all 14 graphs, intersecting the candidate partitions from
+the eight nulls gives exactly the walk-avoidance partition: no pair in different
+theoretical classes was ever merged, and repeated starts did not split a
+theoretical class.
+
+\subsection{Consistency across starting points}
+
+We tested the search from eight independent starting points on each of the 27
+configurations. All 216 runs reached $|T| < 10^{-10}$. Table~\ref{tab:starts}
+reports the smallest, median, and largest residual gaps, normalised by the
+largest residual magnitude. On a single graph, the gap can vary by about an order
+of magnitude across starts. Its median also shrinks with graph size, from 1.0 on
+the six-vertex complete graph to $8.1 \times 10^{-4}$ on a 100-vertex graph.
+
+The acceptance rule uses an absolute gap of $10^{-3}$. It was met by 215 of the
+216 runs; the only failure was one start on the star, where the gap was $5.7
+\times 10^{-4}$. This absolute rule is meaningful when residual magnitudes are
+near one, as on the star, barbells, and complete graphs. When residuals are much
+larger, the same threshold becomes weak: for a largest residual of 181, it is only
+about $6 \times 10^{-6}$ after normalization, roughly 100 times below the
+smallest gap observed. Using the same $10^{-3}$ threshold on the normalised gap,
+205 runs pass. The ten additional failures occur on the three largest random
+graphs. The normalised gap is more relevant to the reading errors tested in
+Section~\ref{sec:noise}.
+
+The lower block extends the test to graphs with up to 1,600 vertices. All 72
+starts reached a null, although the largest observed $|T|$ rose from $7.7 \times
+10^{-13}$ at 100 vertices to $5.9 \times 10^{-11}$ at 1,600 vertices. The median
+normalised gap fell from $8.1 \times 10^{-4}$ to $2.5 \times 10^{-5}$; a fit
+across the five random-graph sizes gives approximately $n^{-1.4}$. Every run met
+the absolute threshold, but none beyond 400 vertices met the normalised one. The
+grids lose separation more slowly: at 240 vertices, the median gap is $9.0 \times
+10^{-4}$, about an order of magnitude larger than for a random graph of
+comparable size. The rate therefore depends on graph structure, not just vertex
+count.
+
+The results in Tables~\ref{tab:main} and \ref{tab:size} use the first of the eight
+starts for each graph. The seed is fixed, and the first attempt was accepted every
+time, so these results are not selected from the best-performing starts. Among the
+25 graphs with a defined gap, the first start falls at an extreme of the eight on
+six graphs, as expected for an unselected draw.
+
+\subsection{Tolerance of the reading to error}
+\label{sec:noise}
+
+We now perturb the reading to see how much error the gaps between residuals can
+tolerate. Multiplicative error scales with each residual; additive error uses the
+largest residual as a common scale, so it is more damaging when class gaps are
+small relative to that value. Table~\ref{tab:noise} reports the resulting
+accuracy. Under multiplicative noise, localisation remains complete through
+$\epsilon = 10^{-3}$ and begins to decline above $3 \times 10^{-2}$. Under
+additive noise, accuracy is also complete through $10^{-3}$, but declines sooner:
+it is 82.3\% at $10^{-2}$ on the largest tested graph. The limiting factor is the
+distance between residuals, not the precision of the null itself.
+
+\subsection{Walk length and cost}
+
+For every reported graph, the chosen length was $L_{\mathrm{cov}}$, except for the
+two paths. At that length, each path has only one walk and no cancellation is
+possible, so we increased $L$ to the next value with the same parity. On a $3
+\times 5$ grid, a ladder with $k = 5$, and a 20-vertex random graph, localisation
+was complete at the selected length and at every larger admissible length tested.
+For the random graph, accuracy fell to 67\% one step below and 50\% two steps
+below. The two bipartite graphs had no walks at the immediately shorter lengths.
+
+Computing one residual requires a walk sum after deleting one row and column, at
+cost $O(|E|L)$. Computing and storing residuals for every candidate costs
+$O(|V||E|L)$, in addition to the phase search. The exact walk-avoidance classes
+are computed separately, once per graph, by comparing every pair of candidates;
+this costs $O(|V|^2|E|L)$ and does not depend on the weights.
+
+On the machine described in Section~III, one reading took about 0.02 milliseconds
+for 16 vertices and 0.2 milliseconds for 150. Computing the full table took
+between 13 and 120 times as long as one reading. The phase search took about one
+millisecond at 16 vertices and roughly a tenth of a second at 150; its time varied
+by up to a factor of two between runs.
+
+\subsection{Separation by a family of readings}
+\label{sec:multi}
+
+One choice of endpoints leaves the classes of Corollary~\ref{cor:classes}
+standing. Other endpoints cut them finer, and the result of using several is
+easy to state.
+
+Write $p = \{s,t\}$ with $s \neq t$ for the endpoints of one reading and call
+$p$ a pair. A pair says nothing about $u$ and $v$ unless both lie outside it.
+When both do, $p$ separates them if
+\begin{equation}
+N_u(p,L) = N_v(p,L) = N_{\{u,v\}}(p,L)
+\label{eq:nosep}
+\end{equation}
+fails at some length, and leaves them together otherwise. The partition a family
+$\mathcal{P}$ of pairs produces is the common refinement of the partitions its
+members produce. We say $\mathcal{P}$ resolves $G$ when that refinement
+separates every two vertices that some pair separates at all.
+
+\begin{lemma}
+\label{lem:oneortheother}
+A pair and a length separate $u$ from $v$ exactly when some walk of that length
+between the endpoints enters one of them and not the other.
+\end{lemma}
+
+\begin{proof}
+Among the walks of the given length between the endpoints, those entering
+neither $u$ nor $v$ are the ones counted by $N_{\{u,v\}}$. So $N_u =
+N_{\{u,v\}}$ says that every walk missing $u$ misses $v$ as well, and $N_v =
+N_{\{u,v\}}$ says the reverse. Together the two equalities say that no walk
+enters one of the two alone.
+\end{proof}
+
+A walk counted by $N_v$ misses $v$ at every step, and its first vertex is an
+endpoint, which is not $v$ either. Such a walk lies in $G - v$. That alone pins
+down the pairs that work.
+
+\begin{theorem}
+\label{thm:whichpairs}
+Let $u \neq v$, let $A$ be the component of $u$ in $G - v$, and let $B$ be the
+component of $v$ in $G - u$. A pair outside $\{u,v\}$ separates $u$ from $v$
+exactly when it lies in $A \setminus \{u\}$ or in $B \setminus \{v\}$.
+\end{theorem}
+
+\begin{proof}
+Take a pair $\{s,t\}$ inside $A \setminus \{u\}$. Since $A$ is connected and
+holds $s$, $t$ and $u$, a path from $s$ to $u$ followed by a path from $u$ to
+$t$ is a walk between the endpoints that enters $u$, which it does at a step
+after the first because $s \neq u$. The whole walk stays in $A$, so it never
+enters $v$, and Lemma~\ref{lem:oneortheother} gives the separation at that
+walk's length. Exchanging the roles of $u$ and $v$ handles a pair inside $B
+\setminus \{v\}$.
+
+Now suppose some length separates the two, and take a walk of that length
+entering one of them alone. Say it enters $u$. It misses $v$, so it lies in $G -
+v$, and its endpoints and $u$ all lie on it, hence in one component of $G - v$.
+That component is $A$, and the endpoints differ from $u$, so the pair lies in $A
+\setminus \{u\}$. A walk entering $v$ alone gives the other case.
+\end{proof}
+
+\begin{corollary}
+\label{cor:noncut}
+If deleting $v$ leaves $G$ connected, every pair outside $\{u,v\}$ separates $u$
+from $v$. The same holds if deleting $u$ leaves $G$ connected.
+\end{corollary}
+
+\begin{proof}
+With $G - v$ connected, $A$ is all of $V \setminus \{v\}$, so $A \setminus
+\{u\}$ is $V \setminus \{u,v\}$ and contains every pair outside $\{u,v\}$.
+\end{proof}
+
+Only a pair of cut vertices can therefore resist a reading. On a graph with no
+cut vertex at all, and with at least six vertices so that three pairwise
+disjoint pairs exist, any three of them resolve the graph, since every two
+vertices leave one of the three untouched.
+
+\begin{theorem}
+\label{thm:resolve}
+Let $G$ be connected on $n \ge 4$ vertices and let $u \neq v$. Some pair
+separates them, unless $G$ is the path on four vertices and $u$ and $v$ are its
+middle two. For that graph and that pair, no reading of any length at any
+endpoints separates them.
+\end{theorem}
+
+\begin{proof}
+A pair fits inside $A \setminus \{u\}$ when $|A| \ge 3$, and inside $B \setminus
+\{v\}$ when $|B| \ge 3$, so suppose both sets have at most two vertices.
+
+If $A$ is a single vertex then every neighbour of $u$ is $v$, so $u$ has degree
+one, and deleting it leaves $G$ connected. Then $B$ is all of $V \setminus
+\{u\}$ and has $n - 1 \ge 3$ vertices, which it does not. So $A$ has exactly two
+vertices, and by the same argument so does $B$. Write $A = \{u,x\}$ and $B =
+\{v,y\}$, with $ux$ and $vy$ edges, $x \neq v$ and $y \neq u$.
+
+Nothing outside $A \cup B$ touches it. A vertex other than $v$ adjacent to $u$
+or to $x$ sits in the component of $u$ in $G - v$, so it lies in $A$; a vertex
+other than $u$ adjacent to $v$ or to $y$ lies in $B$. Since $G$ is connected,
+$V$ is $A \cup B$.
+
+Were $x$ and $y$ the same vertex, $G$ would have three vertices. So they differ,
+$u$, $x$, $v$, $y$ are four distinct vertices, and $n = 4$. The edge $uy$ would
+put $y$ in $A$, the edge $xv$ would put $x$ in $B$, and the edge $xy$ would put
+$y$ in $A$, so none of them is present. That leaves $uv$ as the only possible
+link between $A$ and $B$, and connectivity requires it. The graph is the path
+$x\,u\,v\,y$, and there $A \setminus \{u\}$ and $B \setminus \{v\}$ are single
+vertices, too small to hold a pair.
+\end{proof}
+
+\begin{lemma}
+\label{lem:edge}
+An edge of $G$, read as a pair, separates every two vertices lying off it.
+\end{lemma}
+
+\begin{proof}
+Let the edge be $st$ and let $u$ and $v$ lie off it. The edge survives the
+deletion of $v$, so $s$ and $t$ share a component of $G - v$, and likewise of $G
+- u$. By Theorem~\ref{thm:whichpairs} the pair fails only if neither component
+is the one holding $u$, respectively $v$: every path from $s$ to $u$ would meet
+$v$, and every path from $s$ to $v$ would meet $u$. Take a shortest path from
+$s$ to $u$. It is simple and it meets $v$ somewhere before its last vertex, so
+the part of it running from $s$ to $v$ is a simple path that must meet $u$. But
+the only $u$ on the path is its last vertex, which that part leaves out.
+\end{proof}
+
+\begin{proposition}
+\label{prop:twobad}
+No two pairs resolve a connected graph on $n \ge 4$ vertices other than the path
+on four.
+\end{proposition}
+
+\begin{proof}
+Given two pairs, pick a vertex of the first and a different vertex of the
+second, which is possible whether the pairs coincide, share one vertex, or are
+disjoint. Each pair now contains one of the two chosen vertices, so neither can
+speak about them, while by Theorem~\ref{thm:resolve} some pair does separate
+them.
+\end{proof}
+
+\begin{theorem}
+\label{thm:three}
+Three pairwise disjoint pairs resolve every connected graph on at least six
+vertices.
+\end{theorem}
+
+\begin{proof}
+If $G$ carries three pairwise disjoint edges, take them as the three pairs. Two
+vertices lie off at least one of the three, and Lemma~\ref{lem:edge} settles
+that edge.
+
+If no two edges of $G$ are disjoint, $G$ is a star. To see it, take an edge $ab$
+and note that every other vertex has a neighbour, which must be $a$ or $b$,
+since an edge missing both would be disjoint from $ab$. Were some vertex $z$
+outside $\{a,b\}$ adjacent to $b$, no other outside vertex could be adjacent to
+$a$, so all of them would attach to $b$ alone, and $a$ would have no outside
+neighbour; otherwise every outside vertex attaches to $a$ alone. Either way one
+of $a$, $b$ carries all the edges. The centre is then the only cut vertex of
+$G$, so every two vertices leave at least one of the two uncut, and
+Corollary~\ref{cor:noncut} lets any three pairwise disjoint pairs serve. Three
+exist because $n \ge 6$.
+
+In the remaining case $G$ has two disjoint edges $a_1b_1$ and $a_2b_2$ but no
+three. Write $S$ for the four endpoints and $I$ for the other vertices. No two
+vertices of $I$ are adjacent, since such an edge would make a third disjoint
+from the two given ones, so every vertex of $I$ has all its neighbours in $S$.
+Let $I_1$ hold the vertices of $I$ with a neighbour in $\{a_1,b_1\}$ and $I_2$
+those with a neighbour in $\{a_2,b_2\}$. Between them they exhaust $I$.
+
+Take the two edges as two of the three pairs. By Lemma~\ref{lem:edge} they
+settle every two vertices that miss one of them, which leaves $u$ in
+$\{a_1,b_1\}$ against $v$ in $\{a_2,b_2\}$, four pairs in all. Deleting $v$
+leaves the edge $a_1b_1$ intact, so $a_1$ and $b_1$ both lie in the component
+$A$ of $u$, and with them every vertex of $I_1$, each having a neighbour there.
+Any two vertices of $I_1$ therefore lie in $A \setminus \{u\}$, and the same two
+do so for all four choices of $u$ and $v$, so by
+Theorem~\ref{thm:whichpairs} they serve as the third pair. Two vertices of $I_2$
+serve the same way through $B$. One of $I_1$, $I_2$ holds two vertices as soon
+as $I$ holds three, which is to say as soon as $n \ge 7$.
+
+What is left is $n = 6$, and each of the 112 connected graphs on six vertices
+admits a resolving family of three.
+\end{proof}
+
+Three readings are therefore both necessary and enough on every connected graph
+of at least six vertices, and on four or five vertices three pairwise disjoint
+pairs do not exist. The third pair in the last case of the proof depends on the
+graph, and no rule that ignores the graph will do. On $V = \{a_1, b_1, a_2, b_2,
+x, y\}$ with
+\[
+E = \{a_1b_1,\; a_2b_2,\; a_1a_2,\; xa_1,\; ya_2\},
+\]
+the cut vertices are $a_1$ and $a_2$, and the only pairs separating them are
+$\{b_1,x\}$ and $\{b_2,y\}$. Here $x$ belongs to $I_1$ and $y$ to $I_2$, so
+neither class holds two vertices; the two matching edges together with
+$\{x,y\}$ leave $a_1$ and $a_2$ merged, while $\{a_1,b_1\}$, $\{a_2,x\}$,
+$\{b_2,y\}$ resolves the graph.
+
+Exact integer walk counts confirm these statements, at lengths up to $2n + 4$.
+Theorem~\ref{thm:whichpairs} agrees with direct evaluation of
+\eqref{eq:nosep} on all 992 connected graphs on four to seven vertices, all 433
+non-isomorphic trees on up to nine vertices, and 135 random graphs on eight to
+eleven vertices. Corollary~\ref{cor:noncut} and Lemma~\ref{lem:edge} meet no
+counterexample on those graphs or on random graphs up to twelve vertices. The
+path on four vertices is the only connected graph on four to seven vertices
+carrying a pair no reading separates, and none appears among 433 trees on up to
+eleven vertices, 120 structured graphs on up to fourteen, or 248 random graphs
+on eight to fourteen; that path stays unresolved at lengths up to forty. Three
+pairs are the fewest that resolve any of the 853 connected graphs on seven
+vertices and any random or structured graph tested on eight to twelve, the count
+rising to four at five vertices and to five or six at four, where three disjoint
+pairs do not exist. The last case of Theorem~\ref{thm:three} was checked over its
+whole family: a graph there is fixed by which of the four edges between
+$\{a_1,b_1\}$ and $\{a_2,b_2\}$ are present and by the neighbourhoods in $S$
+of the vertices outside it, and across the 644 such connected graphs on six to
+eight vertices the prescribed third pair never failed, the 40 graphs it does not
+reach being of order six exactly as the proof predicts.
+
+\section{Limitations}
+
+This method assumes that deleting a vertex changes the physical walk amplitude.
+It is not an algorithm for identifying a vertex in a graph stored only in memory:
+the residual $R(K)$ is defined by removing the candidate from the system itself.
+
+A physical implementation would also need to provide a reading of the full
+complex amplitude, including both magnitude and phase. That would require
+interference with a reference signal, not just an intensity measurement. In
+addition, $M = AD$ is generally non-unitary. The column indexed by $v$ has
+Euclidean norm $\sqrt{\deg(v)}$, where $\deg(v)$ is the number of edges incident
+to $v$. Thus, any vertex with degree greater than one gives a column whose norm
+is not one. The model is therefore not a conservative unitary evolution. A
+physical device would need another way to realise this weighted walk sum. The
+accounting used to establish interaction-free measurements assumes unitary maps
+\cite{zhao2018}, so the present reading is not known to be interaction-free. We
+do not give a physical implementation here.
+
+The results characterise single-vertex deletions. For larger deleted sets, two
+sets are indistinguishable whenever they leave the same walks, including the case
+where both disconnect $s$ from $t$ and give a zero residual. The number of such
+sets also grows quickly with the size of the deletion.
+
+The phase weights are found by numerical descent, not by a closed-form method,
+and we check residual separation after optimisation rather than guaranteeing it
+in advance. We also test walk lengths in a finite search; a smaller untested
+length is not proved to fail. Theorem~\ref{thm:sep} compares residual
+polynomials, which means equality over all unit-modulus weights. The experiment
+uses one assignment on the null set. Proposition~\ref{prop:atnull} shows that,
+under its hypothesis, the complex weights where two distinct residuals agree lie
+in a lower-dimensional part of the null variety. Table~\ref{tab:margin} verifies
+separation at every null we reached, but we do not prove that the real null set
+avoids this exceptional part for graphs we have not tested. The proposition's
+hypothesis was checked on eight graphs, not in general.
+
+The relative gaps between residuals shrink as graphs grow. A reading with fixed
+relative precision will therefore eventually fail to distinguish some classes; in
+these experiments, this occurs beyond a few hundred vertices, with the precise
+threshold depending on the graph.
+
+Finally, our results concern walks of one fixed length. Combining lengths or
+assigning different weights to different lengths changes which walks contribute
+and falls outside the characterisation proved here.
+
+\section{Conclusion}
+
+We have shown that a residual amplitude records exactly which length-$L$ walks
+survive a vertex deletion. Theorem~\ref{thm:main} characterises when that
+residual is identically zero, and Theorem~\ref{thm:sep} tells when two candidates
+have the same residual polynomial. Both questions reduce to exact integer walk
+counts, so we can determine the polynomial-level classes without choosing any
+weights. Candidates that separate $s$ from $t$ share the zero residual, but
+non-separating candidates can also be indistinguishable. Even distinct
+polynomials can agree at a particular null, which is why we check separation
+after optimisation.
+
+Reading at several choices of endpoints removes most of this ambiguity.
+Theorem~\ref{thm:whichpairs} says exactly which endpoints separate two given
+candidates, and three readings are both necessary and enough on every connected
+graph of at least six vertices. One connected graph, the path on four vertices,
+is resolved by no family of readings at all.
+
+Our numerical search reached a null from every tested starting point on graphs
+with up to 1,600 vertices. The residual gaps nevertheless shrink with graph size,
+so reliable localisation eventually requires higher precision. These results show
+both what one residual can reveal and where its practical limits begin.
+
+Three questions remain. Which graphs admit a walk length that meets coverage,
+null attainability, and survival at once? Can the phases be constructed in closed
+form, and can we characterise when distinct residual polynomials remain distinct
+on the null set? Finally, how do the walk-avoidance classes change when we delete
+larger vertex sets?
+
+\section*{Acknowledgment}
+
+A large language model assisted with literature searches and summaries, drafting
+and editing prose, and writing and running the scripts used for the numerical
+results. The author checked every reference against its publisher or repository
+record and inspected the scripts and reported numbers in the supplementary
+archive. The author takes responsibility for the paper's statements, proofs, and
+conclusions.
+
+\begin{thebibliography}{99}
+
+\bibitem{shao1994} Z.-A. Shao, W. Porod and C. S. Lent, ``Transmission resonances
+and zeros in quantum waveguide systems with attached resonators,'' \emph{Phys.
+Rev. B}, vol. 49, no. 11, p. 7453, 1994. doi: 10.1103/PhysRevB.49.7453.
+
+\bibitem{tsuji2018} Y. Tsuji, E. Estrada, R. Movassagh and R. Hoffmann,
+``Quantum interference, graphs, walks, and polynomials,'' \emph{Chem. Rev.}, vol.
+118, pp. 4887--4911, 2018. doi: 10.1021/acs.chemrev.7b00733.
+
+\bibitem{sett2019} A. Sett, H. Pan, P. E. Falloon and J. B. Wang, ``Zero transfer
+in continuous-time quantum walks,'' \emph{Quantum Inf. Process.}, vol. 18, no. 5,
+art. 159, 2019. doi: 10.1007/s11128-019-2267-9.
+
+\bibitem{feldman2010} E. Feldman, M. Hillery, H.-W. Lee, D. Reitzner, H. Zheng
+and V. Bu\v{z}ek, ``Finding structural anomalies in graphs by means of quantum
+walks,'' \emph{Phys. Rev. A}, vol. 82, 040301(R), 2010. doi:
+10.1103/PhysRevA.82.040301.
+
+\bibitem{cottrell2014} S. Cottrell and M. Hillery, ``Finding structural anomalies
+in star graphs using quantum walks,'' \emph{Phys. Rev. Lett.}, vol. 112, 030501,
+2014. doi: 10.1103/PhysRevLett.112.030501.
+
+\bibitem{dilena2004} M. Dilena and A. Morassi, ``The use of antiresonances for
+crack detection in beams,'' \emph{J. Sound Vib.}, vol. 276, no. 1--2, pp.
+195--214, 2004. doi: 10.1016/j.jsv.2003.07.021.
+
+\bibitem{elitzur1993} A. C. Elitzur and L. Vaidman, ``Quantum mechanical
+interaction-free measurements,'' \emph{Found. Phys.}, vol. 23, pp. 987--997,
+1993. doi: 10.1007/BF00736012.
+
+\bibitem{kwiat1995} P. Kwiat, H. Weinfurter, T. Herzog, A. Zeilinger and M. A.
+Kasevich, ``Interaction-free measurement,'' \emph{Phys. Rev. Lett.}, vol. 74, pp.
+4763--4766, 1995. doi: 10.1103/PhysRevLett.74.4763.
+
+\bibitem{vaidman2003} L. Vaidman, ``The meaning of the interaction-free
+measurements,'' \emph{Found. Phys.}, vol. 33, pp. 491--510, 2003. doi:
+10.1023/A:1023767716236.
+
+\bibitem{hosten2006} O. Hosten, M. T. Rakher, J. T. Barreiro, N. A. Peters and P.
+G. Kwiat, ``Counterfactual quantum computation through quantum interrogation,''
+\emph{Nature}, vol. 439, pp. 949--952, 2006. doi: 10.1038/nature04523.
+
+\bibitem{nakamura2023} K. Nakamura, D. Sugio, T. Manabe, A. Kageyama, T.
+Matsumoto and M. Tomita, ``Multiple quantum interrogation to determine the
+position of an object in a serial array of ring resonators,'' \emph{Sci. Rep.},
+vol. 13, art. no. 8097, 2023. doi: 10.1038/s41598-023-35035-5.
+
+\bibitem{franco2026} S. Franco, A. Camillini and E. F. Galv\~{a}o,
+``Interaction-free measurement of multiple objects using a universal integrated
+photonic processor,'' arXiv:2604.04691, 2026.
+
+\bibitem{chaturvedi2026} A. Chaturvedi, J. Escand\'{o}n-Monardes, E. S.
+G\'{o}mez, G. Lima and S. P. Walborn, ``Optimal interaction free localization
+with multipath interferometers,'' arXiv:2607.26293, 2026.
+
+\bibitem{childs2004} A. M. Childs and J. Goldstone, ``Spatial search by quantum
+walk,'' \emph{Phys. Rev. A}, vol. 70, 022314, 2004. doi:
+10.1103/PhysRevA.70.022314.
+
+\bibitem{ambainis2007} A. Ambainis, ``Quantum walk algorithm for element
+distinctness,'' \emph{SIAM J. Comput.}, vol. 37, pp. 210--239, 2007. doi:
+10.1137/S0097539705447311.
+
+\bibitem{magniez2011} F. Magniez, A. Nayak, J. Roland and M. Santha, ``Search via
+quantum walk,'' \emph{SIAM J. Comput.}, vol. 40, pp. 142--164, 2011. doi:
+10.1137/090745854.
+
+\bibitem{dawson2005} C. M. Dawson, H. L. Haselgrove, A. P. Hines, D. Mortimer, M.
+A. Nielsen and T. J. Osborne, ``Quantum computing and polynomial equations over
+the finite field $\mathbb{Z}_2$,'' \emph{Quantum Inf. Comput.}, vol. 5, pp.
+102--112, 2005.
+
+\bibitem{koh2017} D. E. Koh, M. D. Penney and R. W. Spekkens, ``Computing quopit
+Clifford circuit amplitudes by the sum-over-paths technique,'' \emph{Quantum
+Information and Computation}, vol. 17, pp. 1081--1095, 2017. doi:
+10.26421/QIC17.13-14-1.
+
+\bibitem{godsil2024} C. Godsil and J. Smith, ``Strongly cospectral vertices,''
+\emph{Australas. J. Combin.}, vol. 88, pp. 1--21, 2024.
+
+\bibitem{ballini2020} F. Ballini and N. Deniskin, ``Vertex distinction with
+subgraph centrality: a proof of Estrada's conjecture and some generalizations,''
+arXiv:2007.08956, 2020.
+
+\bibitem{fuhlbruck2024} F. Fuhlbr\"{u}ck, J. K\"{o}bler, O. Verbitsky and M.
+Zhukovskii, ``Gathering information about a graph by counting walks from a single
+vertex,'' arXiv:2409.03690, 2024.
+
+\bibitem{schwenk1979} A. J. Schwenk, ``Removal-cospectral sets of vertices in a
+graph,'' in \emph{Proc. Tenth Southeastern Conference on Combinatorics, Graph
+Theory and Computing}, Congressus Numerantium XXIII--XXIV, Utilitas Mathematica,
+Winnipeg, 1979, pp. 849--860.
+
+\bibitem{estrada2009} E. Estrada, D. J. Higham and N. Hatano, ``Communicability
+betweenness in complex networks,'' \emph{Physica A}, vol. 388, no. 5, pp.
+764--774, 2009. doi: 10.1016/j.physa.2008.11.011.
+
+\bibitem{ma2017} L. Ma, T. He, A. Swami, D. Towsley and K. K. Leung, ``Network
+capability in localizing node failures via end-to-end path measurements,''
+\emph{IEEE/ACM Trans. Netw.}, vol. 25, no. 1, pp. 434--450, 2017. doi:
+10.1109/TNET.2016.2584544.
+
+\bibitem{fiedorowicz2025} B. Fiedorowicz and A. Basu, ``Identifying faulty edges
+in resistive electrical networks,'' arXiv:2512.23527, 2025.
+
+\bibitem{valiant1979} L. G. Valiant, ``The complexity of enumeration and
+reliability problems,'' \emph{SIAM J. Comput.}, vol. 8, no. 3, pp. 410--421,
+1979. doi: 10.1137/0208032.
+
+\bibitem{flum2004} J. Flum and M. Grohe, ``The parameterized complexity of
+counting problems,'' \emph{SIAM J. Comput.}, vol. 33, no. 4, pp. 892--922, 2004.
+doi: 10.1137/S0097539703427203.
+
+\bibitem{zhao2018} Z. Zhao, S. Mondal, M. Markiewicz, A. Rutkowski, B.
+Daki\'{c}, W. Laskowski and T. Paterek, ``Paradoxical consequences of multipath
+coherence: perfect interaction-free measurements,'' \emph{Phys. Rev. A}, vol. 98,
+022108, 2018. doi: 10.1103/PhysRevA.98.022108.
+
+\bibitem{morfonios2021} C. V. Morfonios, M. Pyzh, M. R\"{o}ntgen and P.
+Schmelcher, ``Cospectrality preserving graph modifications and eigenvector
+properties via walk equivalence of vertices,'' \emph{Linear Algebra Appl.}, vol.
+624, pp. 53--86, 2021. doi: 10.1016/j.laa.2021.04.004.
+
+\bibitem{erden2026} O. E. Erden and F. M. Atay, ``Constructing cospectral
+vertices through orbits of subgraphs,'' \emph{Linear Algebra Appl.}, 2026. doi:
+10.1016/j.laa.2026.07.006.
+
+\bibitem{dukov2026} D. Dukov, M. R\"{o}ntgen and B. Davies, ``Target
+localization, identification and sensing using latent symmetries,''
+arXiv:2606.01421, 2026.
+
+\end{thebibliography}
+
+\end{document}
