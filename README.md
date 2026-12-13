@@ -11,6 +11,8 @@ avoiding `v`, and for avoiding both are not all equal.
 Author: Nikhil Acharya, Department of Mathematics and Computing, National
 Institute of Technology Hamirpur.
 
+Published record: [hexagon:2612.01239v1](https://hexagonmath.org/abs/2612.01239v1)
+
 ## Layout
 
 ```
